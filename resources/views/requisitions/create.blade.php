@@ -95,7 +95,7 @@
                                     <div class="row">
                                         <div class="col-md-12">
                                             <div class="form-group">
-                                                <label class="font-weight-bold">Purpose of Memo <span
+                                                <label class="font-weight-bold">Body of Memo <span
                                                         style="color: red">*</span></label>
                                                 <textarea class="form-control" id="reqpurpose" name="reqpurpose" rows="3" required>{{ old('reqpurpose') }}</textarea>
                                             </div>

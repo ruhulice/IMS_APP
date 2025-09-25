@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use SebastianBergmann\CodeCoverage\Driver\Selector;
+use Illuminate\Support\Facades\File;
 
 class RequisitionController extends Controller
 {
@@ -46,7 +47,8 @@ class RequisitionController extends Controller
         if ($Loginuser->user_name === "MMM") {
             $statusid = 1;
         } elseif ($Loginuser->user_name === "ALD") {
-            $statusid = 2;
+            // $statusid = 2;
+            $statusidList = [1, 2, 3, 4, 5];
         } elseif ($Loginuser->user_name === "MAI") {
             $statusid = 3;
         } elseif ($Loginuser->user_name === "SMR") {
@@ -207,15 +209,47 @@ class RequisitionController extends Controller
                 ]);
 
                 // Handle file upload
+
+                $fileName = null;
+                $filePath = null;
+
+                // Handle file if exists (SINGLE file upload)
                 if ($request->hasFile('pdffile')) {
                     $file = $request->file('pdffile');
-                    if ($file->isValid()) {
-                        $fileName = time() . '_' . $file->getClientOriginalName();
-                        $filePath = $file->storeAs('public/pdfs', $fileName);
 
+                    if ($file && $file->isValid()) {
+                        // Generate a unique filename
+                        $fileName = time() . '_' . $file->getClientOriginalName();
+
+                        // 1️⃣ Destination path for storage/app/public/csfiles
+                        $storageDestination = storage_path('app/public/csfiles');
+
+                        // Ensure the storage folder exists
+                        if (!File::exists($storageDestination)) {
+                            File::makeDirectory($storageDestination, 0755, true);
+                        }
+
+                        // Move the uploaded file to storage/app/public/csfiles
+                        $file->move($storageDestination, $fileName);
+
+                        // 2️⃣ Copy file to public/storage/csfiles (directly accessible)
+                        $publicDestination = public_path('storage/csfiles');
+
+                        // Ensure the public folder exists
+                        if (!File::exists($publicDestination)) {
+                            File::makeDirectory($publicDestination, 0755, true);
+                        }
+
+                        // Copy file from storage to public
+                        File::copy($storageDestination . '/' . $fileName, $publicDestination . '/' . $fileName);
+
+                        // Save relative path for DB (for generating URL later)
+                        $filePath = 'csfiles/' . $fileName;
+
+                        // Save file info in database
                         Uploaddocuments::create([
                             'name'         => $fileName,
-                            'path'         => str_replace('public/', '', $filePath),
+                            'path'         => $filePath,
                             'documenttype' => 1, // 1=PDF, 2=MSG
                             'documentid'   => $requisition->id,
                             'uploadby'     => $userid,
@@ -225,6 +259,28 @@ class RequisitionController extends Controller
                         throw new \Exception('Uploaded file is not valid.');
                     }
                 }
+
+
+                // if ($request->hasFile('pdffile')) {
+                //     $file = $request->file('pdffile');
+                //     if ($file->isValid()) {
+                //         $fileName = time() . '_' . $file->getClientOriginalName();
+                //         $filePath = $file->storeAs('public/pdfs', $fileName);
+
+                //         Uploaddocuments::create([
+                //             'name'         => $fileName,
+                //             'path'         => str_replace('public/', '', $filePath),
+                //             'documenttype' => 1, // 1=PDF, 2=MSG
+                //             'documentid'   => $requisition->id,
+                //             'uploadby'     => $userid,
+                //             'uploaddate'   => now(),
+                //         ]);
+                //     } else {
+                //         throw new \Exception('Uploaded file is not valid.');
+                //     }
+                // }
+
+
             });
 
             return redirect()->route('admin.requisitions.index')
@@ -236,129 +292,6 @@ class RequisitionController extends Controller
         }
     }
 
-
-    // public function store(Request $request)
-    // {
-    //     // dd($request);
-    //     $userid = Auth::user()->id;
-
-    //     $request->validate([
-    //     'requisitiondate' => 'required|date',
-    //     'reqpurpose'      => 'nullable|string',
-    //     'divisionid'      => 'required|array',
-    //     'projectno'       => 'required|array',
-    //     'categoryid'      => 'required|array',
-    //     'subcategoryid'   => 'required|array',
-    //     'techspecification' => 'required|array',
-    //     'quantity'        => 'required|array',
-    //     'rate'            => 'required|array',
-    //     'price'           => 'required|array',
-    //     'empinitial'      => 'nullable|array',
-    //     'pdffile'         => 'nullable|mimes:pdf,msg|max:20480', // max 20MB
-    //      ]);
-
-
-
-    //     try {
-    //         DB::transaction(function () use ($request, $userid) {
-    //             // Insert into master
-    //             $requisition = RequisitionInfo::create([
-    //                 'requisitiondate' => $request->requisitiondate,
-    //                 'requisitionby' => $userid,
-    //                 'status' => 1,
-    //                 'totalamount' => 0,
-    //                 'reqpurpose' => $request->reqpurpose,
-    //                 'created_at' => Carbon::now(),
-    //             ]);
-
-    //              $totalAmount = 0;
-
-    //                // Insert into child table
-    //             foreach ($request->categoryid as $key => $value) {
-    //                 $price = $request->price[$key] ?? 0;
-    //                 $totalAmount += $price;
-
-    //                 RequisitionDetails::create([
-    //                     'requisitionid'     => $requisition->id,
-    //                     'categoryid'        => $request->categoryid[$key],
-    //                     'subcategoryid'     => $request->subcategoryid[$key],
-    //                     'techspecification' => $request->techspecification[$key],
-    //                     'divisionid'        => $request->divisionid[$key],
-    //                     'projectno'         => $request->projectno[$key],
-    //                     'empinitial'        => $request->empinitial[$key] ?? null,
-    //                     'quantity'          => $request->quantity[$key],
-    //                     'uom'               => 'Nos.',
-    //                     'rate'              => $request->rate[$key],
-    //                     'price'             => $price,
-    //                     'created_at'        => Carbon::now(),
-    //                 ]);
-
-    //             $appflow = new ApprovalFlow();
-    //             $appflow->documenttypeid = 1;
-    //             $appflow->documentid = $requisition->id;
-    //             $appflow->projectno = $requisition->projectno;
-    //             $appflow->submitdate = Carbon::now()->toDateString();
-    //             $appflow->statusid = 1;
-    //             $appflow->approvalpathid = 1;
-    //             $appflow->fromauthorid =  $userid;
-    //             $appflow->toauthorid = 3;
-    //             $appflow->comments = "";
-    //             $appflow->iscurrentflow = true;
-
-    //             $appflow->save();
-
-    //             // Save file data and storage PDF/MSG
-    //             if ($request->hasFile('pdffile')) {
-    //                 $file = $request->file('pdffile');
-
-    //                 if ($file->isValid()) {
-    //                     // Allowed extensions
-    //                     $allowedExtensions = ['pdf', 'msg'];
-
-    //                     // Get file extension
-    //                     $extension = strtolower($file->getClientOriginalExtension());
-
-    //                     if (!in_array($extension, $allowedExtensions)) {
-    //                         return back()->with('error', 'Only PDF and MSG files are allowed.');
-    //                     }
-
-    //                     // Unique file name
-    //                     $fileName = time() . '_' . $file->getClientOriginalName();
-
-    //                     // Store in storage/app/public/uploads
-    //                     $filePath = $file->storeAs('public/pdfs', $fileName);
-    //                     //$filePath = $file->storeAs('public/uploads', $fileName);
-
-    //                     // Save path to database
-    //                     $document = new Uploaddocuments();
-    //                     $document->name = $fileName;
-    //                     $document->path = str_replace('public/', '', $filePath);
-    //                     $document->documenttype = 1; //($extension === 'pdf') ? 1 : 2; // 1=PDF, 2=MSG
-    //                     $document->documentid = $requisition->id;
-    //                     $document->uploadby = $request->requisitionby;
-    //                     $document->uploaddate = Carbon::now();
-    //                     $document->save();
-
-    //                 } else {
-    //                     return back()->with('error', 'Uploaded file is not valid.');
-    //                 }
-    //             }
-
-
-    //         });
-
-
-
-    //         return redirect()->route('admin.requisitions.index')
-    //                         ->with('success', 'Requisition created successfully.');
-    //     } catch (\Exception $e) {
-    //         //dd($e->getMessage());
-    //         Log::error('Requisition creation failed: ' . $e->getMessage());
-
-    //         return back()->with('error', 'Failed to save requisition: ' . $e->getMessage());
-    //     }
-
-    // }
 
     public function edit($id)
     {
@@ -454,7 +387,7 @@ class RequisitionController extends Controller
         $details = [
             'title' => 'Requisition approval Pending',
             //'body'  => 'Hello, your request #' . $id . ' was approved successfully.'
-            'body'  => 'You have a pending request http://127.0.0.1:8005/admin/requisitions/'.$id . ' for approval'
+            'body'  => 'You have a pending request http://10.0.7.200:2021/admin/requisitions/'.$id . ' for approval'
         ];
 
         // Send plain text email

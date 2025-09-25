@@ -36,7 +36,7 @@
                             <div class="row modify_section">
                                 <div class="col-md-12">
                                     <div class="row">
-                                        <div class="col-md-4">
+                                        {{-- <div class="col-md-4">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">Category <span
                                                         style="color: red">*</span></label>
@@ -49,9 +49,9 @@
                                                     @endforeach
                                                 </select>
                                             </div>
-                                        </div>
+                                        </div> --}}
 
-                                        <div class="col-md-4">
+                                        {{-- <div class="col-md-4">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">Subcategory <span
                                                         style="color: red">*</span></label>
@@ -60,10 +60,10 @@
                                                     <option value="">Select One</option>
                                                 </select>
                                             </div>
-                                        </div>
+                                        </div> --}}
 
 
-                                        <div class="col-md-4">
+                                        {{-- <div class="col-md-4">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">Division <span
                                                         style="color: red">*</span></label>
@@ -76,9 +76,9 @@
                                                     @endforeach
                                                 </select>
                                             </div>
-                                        </div>
+                                        </div> --}}
 
-                                        <div class="col-md-4">
+                                        {{-- <div class="col-md-4">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">Project <span
                                                         style="color: red">*</span></label>
@@ -86,9 +86,9 @@
                                                     <option value="">Select One</option>
                                                 </select>
                                             </div>
-                                        </div>
+                                        </div> --}}
 
-                                        <div class="col-md-4">
+                                        <div class="col-md-2">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">CS Date <span
                                                         style="color: red">*</span></label>
@@ -101,21 +101,12 @@
                                     <div class="row">
                                         <div class="col-md-12">
                                             <div class="form-group">
-                                                <label class="font-weight-bold">Purpose of CS <span
+                                                <label class="font-weight-bold">Body of CS <span
                                                         style="color: red">*</span></label>
                                                 <textarea class="form-control" id="reqpurpose" name="reqpurpose" rows="3" required>{{ old('reqpurpose') }}</textarea>
                                             </div>
                                         </div>
                                     </div>
-                                    {{-- <div class="row">
-                                        <div class="col-md-12">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">Upload File</label>
-                                                <input type="file" name="pdffile" id="pdffile"
-                                                    class="form-control-file" accept="application/pdf">
-                                            </div>
-                                        </div>
-                                    </div> --}}
 
                                 </div>
                             </div>
@@ -130,8 +121,12 @@
                                     <table id="MemTable" class="table table-bordered">
                                         <thead>
                                             <tr>
+                                                <th>Category <span style="color: red">*</span></th>
+                                                <th>Sub Category<span style="color: red">*</span></th>
                                                 <th>Vendor <span style="color: red">*</span></th>
                                                 <th>Technical Specification <span style="color: red">*</span></th>
+                                                <th>Division<span style="color: red">*</span></th>
+                                                <th>Project No<span style="color: red">*</span></th>
                                                 <th>Unit Price(Approx.) <span style="color: red">*</span></th>
                                                 <th>Quantity <span style="color: red">*</span></th>
                                                 <th>Price (With VAT & IT) <span style="color: red">*</span></th>
@@ -161,8 +156,8 @@
             orientation: "bottom left"
         });
 
-        function getDistrictListByDivCode() {
-            let division_code = $('#divisionid').val();
+        function getDistrictListByDivCode(rowId) {
+            let division_code = $('#divisionid' + rowId).val();
             //console.log(division_code);
             $.ajax({
                 type: "GET",
@@ -173,47 +168,33 @@
                 dataType: "json",
                 success: function(response) {
                     //console.log(response);
-                    $('#projectno').empty().append('<option value="">Select One</option>');
+                    $('#projectno' + rowId).empty().append('<option value="">Select One</option>');
                     $.each(response, function(projectTitle, projectno) {
-                        $('#projectno').append(
+                        $('#projectno' + rowId).append(
                             `<option value="${projectno}">${projectno}-${projectTitle}</option>`);
                     });
                 }
             });
+            // let categoryId = $('#categoryid' + rowId).val();
+            //     $.ajax({
+            //         type: "GET",
+            //         url: "/get-equipments-by-subcategory",
+            //         data: {
+            //             categoryId
+            //         },
+            //         dataType: "json",
+            //         success: function(response) {
+            //             $('#subcategoryid' + rowId).empty().append('<option value="">Select One</option>');
+            //             $.each(response, function(key, value) {
+            //                 $('#subcategoryid' + rowId).append(`<option value="${key}">${value}</option>`);
+            //             });
+            //         }
+            //     });
         }
-
-        // function getEquipmentbyCategory() {
-        //     let categoryId = $('#categoryid').val();
-        //     console.log(categoryId);
-        //     $.ajax({
-        //         type: "GET",
-        //         url: "/get-equipments-by-subcategory",
-        //         data: {
-        //             categoryId: categoryId
-        //         },
-        //         dataType: "json",
-        //         success: function(response) {
-        //             $('#subcategoryid').empty().append('<option value="">Select One</option>');
-        //             $.each(response, function(projectTitle, projectno) {
-        //                 $('#subcategoryid').append(
-        //                     `<option value="${id}">${subcategoryname}</option>`);
-        //             });
-        //             // let $subcategory = $('#subcategoryid' + rowId);
-        //             // $subcategory.empty().append('<option value="">Select One</option>');
-
-        //             // $.each(response, function(key, value) {
-        //             //     $subcategory.append(`<option value="${key}">${value}</option>`);
-        //             // });
-        //         },
-        //         error: function() {
-        //             alert('Failed to fetch subcategories!');
-        //         }
-        //     });
-        // }
 
 
         function getEquipmentbyCategory(rowId) {
-            let categoryId = $('#categoryid').val();
+            let categoryId = $('#categoryid' + rowId).val();
             $.ajax({
                 type: "GET",
                 url: "/get-equipments-by-subcategory",
@@ -222,12 +203,13 @@
                 },
                 dataType: "json",
                 success: function(response) {
-                    $('#subcategoryid').empty().append('<option value="">Select One</option>');
+                    $('#subcategoryid' + rowId).empty().append('<option value="">Select One</option>');
                     $.each(response, function(key, value) {
-                        $('#subcategoryid').append(`<option value="${key}">${value}</option>`);
+                        $('#subcategoryid' + rowId).append(`<option value="${key}">${value}</option>`);
                     });
                 }
             });
+
         }
 
         let count_row = parseInt(findTableMaxRowId('#Metable'));
@@ -237,15 +219,43 @@
             tableMem.append(`
             <tr data-rowid="${count_row}">
                 <td>
-                    <select class="form-control" id="vendorid${count_row}" name="vendorid[]"  required>
-                        <option value="">Select One</option>
-                        @foreach ($vendor as $item)
-                            <option value="{{ $item->id }}">{{ $item->vendorname }}</option>
+                    <select class="form-control" id="categoryid${count_row}" name="categoryid[]" onchange="getEquipmentbyCategory(${count_row})" required>
+                    <option value="">Select One</option>
+                        @foreach ($category as $item)
+                            <option value="{{ $item->id }}">{{ $item->categoryname }}
+                            </option>
                         @endforeach
                     </select>
                 </td>
                 <td>
+                    <select class="form-control" id="subcategoryid${count_row}" name="subcategoryid[]" required>
+                    <option value="">Select One</option>
+                    </select>
+                </td>
+                <td>
+                    <select class="form-control" id="vendorid${count_row}" name="vendorid[]"  required>
+                        <option value="">Select One</option>
+                            @foreach ($vendor as $item)
+                                <option value="{{ $item->id }}">{{ $item->vendorname }}</option>
+                            @endforeach
+                    </select>
+                </td>
+                <td>
                     <input type="text" class="form-control" name="techspecification[]" placeholder="Enter techspecification" required>
+                </td>
+                <td>
+                    <select class="form-control" id="divisionid${count_row}" name="divisionid[]" onchange="getDistrictListByDivCode(${count_row})" required>
+                    <option value="">Select One</option>
+                        @foreach ($divisions as $item)
+                            <option value="{{ $item->divisionid }}">{{ $item->divisionname }}
+                            </option>
+                        @endforeach
+                   </select>
+                </td>
+                <td>
+                    <select class="form-control" id="projectno${count_row}" name="projectno[]" required>
+                    <option value="">Select One</option>
+                    </select>
                 </td>
                 <td><input type="number" class="form-control rate-input" name="rate[]" value="1" min="0" required></td>
                 <td><input type="number" class="form-control quantity-input" name="quantity[]" value="1" min="0" required></td>

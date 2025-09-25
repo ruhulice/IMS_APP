@@ -245,11 +245,13 @@
                 <div class="row">
                     <div class="col-md-12 text-center" style="padding-right:0px;padding-left:0px;">
                         <a class="navbar-brand landing-text-bn" href="/">
-                            <span class="title">IWM Integrated Management System (IWM-IMS)</span>
+                            {{-- <span class="title">IWM Integrated Management System (IWM-IMS)</span> --}}
+                            <span class="title">IWM Memo Management System </span>
                             <br>
                         </a>
                         <a class="navbar-brand landing-text-en" href="/" style="font-size: 37px">
-                            <span class="title">IWM Integrated Management System (IWM-IMS)</span>
+                            {{-- <span class="title">IWM Integrated Management System (IWM-IMS)</span> --}}
+                            <span class="title">IWM Memo Management System </span>
                             <br>
                         </a>
                     </div>

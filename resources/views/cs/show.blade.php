@@ -71,80 +71,21 @@
             </div>
         </div>
 
-        <!-- Attached Documents Section -->
-        {{-- @forelse ($documents ?? [] as $doc)
-            <div class="content mt-3 border p-2 rounded">
-                <div class="d-flex align-items-center mb-2">
-                    <p class="mb-0 mr-3">
-                        Attached {{ $csdata->documenttype == 1 ? 'PDF' : 'MSG' }}:
-                    </p>
-
-                    @if ($csdata->documenttype == 1)
-                        <!-- PDF toggle button -->
-                        <button class="btn btn-outline-primary mr-3 togglePdf" data-target="pdf-{{ $csdata->id }}">
-                            View / Download
-                        </button>
-                        <a href="{{ asset('storage/' . $csdata->filepath) }}" class="btn btn-secondary" target="_blank">
-                            Download PDF
-                        </a>
-                    @else
-                        <!-- MSG file download -->
-                        <a href="{{ asset('storage/' . $csdata->filepath) }}" class="btn btn-secondary" download>
-                            Download MSG
-                        </a>
-                    @endif
-                </div>
-
-                @if ($csdata->documenttype == 1)
-                    <div class="mt-2 pdfContainer" id="pdf-{{ $csdata->id }}" style="display: none;">
-                        <embed src="{{ asset('storage/' . $csdata->filepath) }}" type="application/pdf" width="100%"
-                            height="600px" />
-                    </div>
-                @endif
-            </div>
-        @empty
-            <div class="alert alert-warning mt-4">
-                <i class="fa fa-info-circle"></i> No attachments found for this requisition.
-            </div>
-        @endforelse --}}
-        <!-- Attached Documents Section -->
-        {{-- @forelse ($csdata ?? [] as $doc)
-            <div class="content mt-3 border p-2 rounded">
-                <div class="d-flex align-items-center mb-2">
-                    <p class="mb-0 mr-3">
-                        Attached {{ $doc->documenttype == 1 ? 'PDF' : 'MSG' }}:
-                    </p>
-
-                    @if ($doc->documenttype == 1)
-                        <!-- PDF toggle button -->
-                        <button class="btn btn-outline-primary mr-3 togglePdf" data-target="pdf-{{ $doc->id }}">
-                            View / Download
-                        </button>
-                        <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" target="_blank">
-                            Download PDF
-                        </a>
-                    @else
-                        <!-- MSG file download -->
-                        <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" download>
-                            Download MSG
-                        </a>
-                    @endif
-                </div>
-
-                @if ($doc->documenttype == 1)
-                    <div class="mt-2 pdfContainer" id="pdf-{{ $doc->id }}" style="display: none;">
-                        <embed src="{{ asset('storage/' . $doc->filepath) }}" type="application/pdf" width="100%"
-                            height="600px" />
-                    </div>
-                @endif
-            </div>
-        @empty
-            <div class="alert alert-warning mt-4">
-                <i class="fa fa-info-circle"></i> No attachments found for this requisition.
-            </div>
-        @endforelse --}}
-
         <!-- Attachment view -->
+
+        {{-- @foreach ($csdata as $doc)
+            <div class="content mt-3 border p-2 rounded">
+                <p>
+                    Attached :
+
+                    <a href="{{ Storage::url('csfiles/' . $doc->filename) }}" target="_blank">
+                        View Document
+                    </a>
+                </p>
+            </div>
+        @endforeach --}}
+
+        <!-- MSG file download -->
         @forelse ($csdata ?? [] as $doc)
             <div class="content mt-3 border p-2 rounded">
                 <div class="d-flex align-items-center mb-2">
@@ -153,25 +94,16 @@
                     </p>
 
                     @if ($doc->documenttype == 2)
-                        <!-- PDF toggle button -->
-                        {{-- <button type="button" class="btn btn-outline-primary mr-3 togglePdf"
-                            data-target="pdf-{{ $doc->id }}">
-                            View PDF
-                        </button> --}}
-
-                        <!-- Optional: Keep download -->
                         <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" target="_blank">
                             View PDF
                         </a>
                     @else
-                        <!-- MSG file download -->
                         <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" download>
                             View MSG
                         </a>
                     @endif
                 </div>
 
-                {{-- PDF preview container --}}
                 @if ($doc->documenttype == 2)
                     <div class="mt-2 pdfContainer" id="pdf-{{ $doc->id }}" style="display: none;">
                         <embed src="{{ asset('storage/' . $doc->filepath) }}" type="application/pdf" width="100%"

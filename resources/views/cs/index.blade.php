@@ -58,13 +58,13 @@
                 <div class="block-options">
                     <a href="{{ route('admin.cs.create') }}">
                         <button type="button" class="btn btn-info float-right">
-                            <i class="fa fa-plus"></i> | New CS
+                            <i class="fa fa-plus"></i> | Create CS
                         </button>
                     </a>
                 </div>
             </div>
             <br>
-            <div class="content-heading">
+            {{-- <div class="content-heading">
                 <div class="row" style="margin-right:10px; margin-left:10px;">
                     <div class="col-md-4">
                         <div class="form-group" style="margin-bottom: 0;">
@@ -112,7 +112,7 @@
                         </a>
                     </div>
                 </div>
-            </div>
+            </div> --}}
         </div>
     </div>
 

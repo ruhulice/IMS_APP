@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\File;
 
 class CSController extends Controller
 {
@@ -34,27 +35,42 @@ class CSController extends Controller
         $statusid = 1;
         $statusidList = [];
 
-        // Determine status filter based on user
         if ($Loginuser->user_name === "MMM") {
             $statusid = 1;
-        } elseif ($Loginuser->user_name === "ALD") {
+        } elseif ($Loginuser->user_name === "TIS") {
             $statusid = 2;
-        } elseif ($Loginuser->user_name === "MAI") {
+        } elseif ($Loginuser->user_name === "MMS") {
             $statusid = 3;
-        } elseif ($Loginuser->user_name === "SMR") {
+        } elseif ($Loginuser->user_name === "IFA") {
             $statusid = 4;
+        } elseif ($Loginuser->user_name === "ALD") {
+            $statusid = 5;
         } elseif ($Loginuser->user_name === "RUH") {
             $statusidList = [1, 2, 3, 4, 5];
         }
+
+        // Determine status filter based on user
+        // if ($Loginuser->user_name === "MMM") {
+        //     $statusid = 1;
+        // } elseif ($Loginuser->user_name === "ALD") {
+        //     // $statusid = 2;
+        //     $statusidList = [1, 2, 3, 4, 5];
+        // } elseif ($Loginuser->user_name === "MAI") {
+        //     $statusid = 3;
+        // } elseif ($Loginuser->user_name === "SMR") {
+        //     $statusid = 4;
+        // } elseif ($Loginuser->user_name === "RUH") {
+        //     $statusidList = [1, 2, 3, 4, 5];
+        // }
 
         // Build query
         $query = DB::table('csinfo as c')
             ->join('csdetails as c2', 'c.id', '=', 'c2.csid')
             ->join('users as u', 'c.csby', '=', 'u.id')
-            ->join('category as c3', 'c.categoryid', '=', 'c3.id')
-            ->join('subcategory as s', 'c.subcategoryid', '=', 's.id')
+            ->join('category as c3', 'c2.categoryid', '=', 'c3.id')
+            ->join('subcategory as s', 'c2.subcategoryid', '=', 's.id')
             ->join('vendor as v', 'c2.vendorid', '=', 'v.id')
-            ->join('division as d', 'c.divisionid', '=', 'd.divisionid')
+            ->join('division as d', 'c2.divisionid', '=', 'd.divisionid')
             ->join('statuses as s2', 'c.status', '=', 's2.id')
             ->select(
                 'c.id',
@@ -63,12 +79,12 @@ class CSController extends Controller
                 'u.name',
                 'c.csdate',
                 's2.status',
-                'c.divisionid',
+                'c2.divisionid',
                 'd.divisionname',
-                'c.projectno',
-                'c.categoryid',
+                'c2.projectno',
+                'c2.categoryid',
                 'c3.categoryname',
-                'c.subcategoryid',
+                'c2.subcategoryid',
                 's.subcategoryname',
                 'c2.vendorid',
                 'v.vendorname',
@@ -88,7 +104,7 @@ class CSController extends Controller
         if (!empty($statusidList)) {
             $query->whereIn('c.status', $statusidList);
         } else {
-            $query->where('c.status', $statusid);
+            $query->where('c.status', $statusid)->where('c.nextapproverid', $Loginuser->id);
         }
 
         // Execute query
@@ -117,21 +133,23 @@ class CSController extends Controller
 
     public function store(Request $request)
     {
+        //dd($request);
         $userid = Auth::user()->id;
 
         // Validate master & child fields
         $request->validate([
-            'csdate'          => 'required|date',
-            'divisionid'      => 'required|integer',
-            'projectno'       => 'required|string',
-            'reqpurpose'      => 'required|string',
-            'categoryid.*'    => 'required|integer',
-            'subcategoryid.*' => 'required|integer',
-            'techspecification.*' => 'required|string',
-            'quantity.*'      => 'required|numeric',
-            'rate.*'          => 'required|numeric',
-            'price.*'         => 'required|numeric',
-            'pdffile.*'       => 'nullable|mimes:pdf|max:20480' // 20MB per file
+        'csdate'              => 'required|date',
+        'reqpurpose'          => 'required|string',
+        'categoryid'          => 'required|array',
+        'subcategoryid'       => 'required|array',
+        'divisionid'          => 'required|array',
+        'projectno'           => 'required|array',
+        'vendorid'            => 'required|array',
+        'techspecification'   => 'required|array',
+        'quantity'            => 'required|array',
+        'rate'                => 'required|array',
+        'price'               => 'required|array',
+        'pdffile.*'           => 'nullable|mimes:pdf|max:20480', // 20MB per file
         ]);
 
         try {
@@ -141,10 +159,6 @@ class CSController extends Controller
                 $csinfo = CSInfo::create([
                     'csdate'     => $request->csdate,
                     'csby'       => $userid,
-                    'divisionid' => $request->divisionid,
-                    'projectno'  => $request->projectno,
-                    'categoryid' => $request->categoryid,
-                    'subcategoryid' => $request->subcategoryid,
                     'status'     => 1,
                     'reqpurpose' => $request->reqpurpose,
                 ]);
@@ -154,36 +168,88 @@ class CSController extends Controller
 
                     $fileName = null;
                     $filePath = null;
-
                     // Handle file if exists
                     if ($request->hasFile('pdffile') && isset($request->file('pdffile')[$key])) {
                         $file = $request->file('pdffile')[$key];
-                        $fileName = time() . '_' . $file->getClientOriginalName();
-                        $filePath = $file->storeAs('csfiles', $fileName, 'public');
+
+                        if ($file && $file->isValid()) {
+                            // Generate a unique filename
+                            $fileName = time() . '_' . $file->getClientOriginalName();
+
+                            // 1️⃣ Destination path for storage/app/public/csfiles
+                            $storageDestination = storage_path('app/public/csfiles');
+
+                            // Ensure the storage folder exists
+                            if (!File::exists($storageDestination)) {
+                                File::makeDirectory($storageDestination, 0755, true);
+                            }
+
+                            // Move the uploaded file to storage/app/public/csfiles
+                            $file->move($storageDestination, $fileName);
+
+                            // 2️⃣ Copy file to public/storage/csfiles (directly accessible)
+                            $publicDestination = public_path('storage/csfiles');
+
+                            // Ensure the public folder exists
+                            if (!File::exists($publicDestination)) {
+                                File::makeDirectory($publicDestination, 0755, true);
+                            }
+
+                            // Copy file from storage to public
+                            File::copy($storageDestination . '/' . $fileName, $publicDestination . '/' . $fileName);
+
+                            // Save relative path for DB (for generating URL later)
+                            $filePath = 'csfiles/' . $fileName;
+                        }
                     }
 
-                    // Insert row
-                    $csDetail = CSDetails::create([
-                        'csid'              => $csinfo->id,
-                        'vendorid'          => $request->vendorid[$key] ?? null,
-                        'techspecification' => $request->techspecification[$key],
-                        'unitprice'         => $request->rate[$key],
-                        'quantity'          => $request->quantity[$key],
-                        'subtotal'          => $request->quantity[$key] * $request->rate[$key],
-                        'totalprice'        => $request->price[$key],
-                        'remarks'           => $request->remarks[$key] ?? null,
-                        'filename'          => $fileName,
-                        'filepath'          => $filePath,
-                        'documenttype'      => 2,
-                        'uploaddate'        => now(),
-                        'uploadby'          => $userid,
-                        'documentid' => $csinfo->id,
-                    ]);
 
-                    // // Update documentid to its own ID
-                    // $csDetail->update([
-                    //     'documentid' => $csDetail->id,
-                    // ]);
+                    // // Handle file if exists
+                    // if ($request->hasFile('pdffile') && isset($request->file('pdffile')[$key])) {
+                    //     $file = $request->file('pdffile')[$key];
+
+                    //     if ($file && $file->isValid()) {
+                    //         // Generate a unique filename
+                    //         $fileName = time() . '_' . $file->getClientOriginalName();
+
+                    //         // Set the destination path
+                    //         $destination = storage_path('app/public/csfiles');
+
+                    //         // Make sure the folder exists
+                    //         if (!file_exists($destination)) {
+                    //             mkdir($destination, 0755, true);
+                    //         }
+
+                    //         // Move the uploaded file
+                    //         $file->move($destination, $fileName);
+
+                    //         // $filePath can store relative path if needed
+                    //         $filePath = 'csfiles/' . $fileName;
+                    //     }
+                    // }
+
+                    // Insert row
+                    CSDetails::create([
+                    'csid'              => $csinfo->id,
+                    'vendorid'          => $request->vendorid[$key],
+                    'techspecification' => $request->techspecification[$key],
+                    'divisionid'        => $request->divisionid[$key],
+                    'projectno'         => $request->projectno[$key],
+                    'categoryid'        => $request->categoryid[$key],
+                    'subcategoryid'     => $request->subcategoryid[$key],
+                    'unitprice'         => $request->rate[$key],
+                    'quantity'          => $request->quantity[$key],
+                    'subtotal'          => $request->quantity[$key] * $request->rate[$key],
+                    'totalprice'        => $request->price[$key],
+                    'remarks'           => $request->remarks[$key] ?? null,
+                    'filename'          => $fileName,
+                    'filepath'          => $filePath,
+                    'documenttype'      => 2,
+                    'uploaddate'        => now(),
+                    'uploadby'          => $userid,
+                    'documentid'        => $csinfo->id,
+                ]);
+
                 }
                 // Approval Flow insert
                 $appflow = new ApprovalFlow();
@@ -194,7 +260,7 @@ class CSController extends Controller
                 $appflow->statusid = 1;
                 $appflow->approvalpathid = 1;
                 $appflow->fromauthorid =  $userid;
-                $appflow->toauthorid = 3;
+                $appflow->toauthorid = 4;
                 $appflow->comments = "";
                 $appflow->iscurrentflow = true;
 
@@ -209,16 +275,16 @@ class CSController extends Controller
         } catch (\Exception $e) {
             Log::error('Requisition creation failed: ' . $e->getMessage());
 
-            return back()->with('error', 'Failed to save requisition: ' . $e->getMessage());
+            return back()->with('error', 'Failed to save CS: ' . $e->getMessage());
         }
     }
     public function show($id)
     {
         $csdata = DB::table('csinfo as c')
         ->join('csdetails as cd', 'c.id', '=', 'cd.csid')
-        ->join('category as c2', 'c.categoryid', '=', 'c2.id')
-        ->join('subcategory as s', 'c.subcategoryid', '=', 's.id')
-        ->join('division as d', 'c.divisionid', '=', 'd.divisionid')
+        ->join('category as c2', 'cd.categoryid', '=', 'c2.id')
+        ->join('subcategory as s', 'cd.subcategoryid', '=', 's.id')
+        ->join('division as d', 'cd.divisionid', '=', 'd.divisionid')
         ->join('users as u', 'c.csby', '=', 'u.id')
         ->join('vendor as v', 'cd.vendorid', '=', 'v.id')
         ->join('statuses as s2', 'c.status', '=', 's2.id')
@@ -229,7 +295,7 @@ class CSController extends Controller
             'c.csdate',
             's2.status',
             'd.divisionname',
-            'c.projectno',
+            'cd.projectno',
             'c.reqpurpose',
             'c2.categoryname',
             's.subcategoryname',
@@ -278,28 +344,41 @@ class CSController extends Controller
             ->where('af.approvalpathid', 1)
             ->value('u.email');
         //dd($manageremail);
+        // dd($approvalflow->toauthorid."a--u".$user->id);
 
-        if ($csinfo->status == 1 && $approvalflow->toauthorid = $user->id) {
-            // dd($toemail);
-            $toauthorid = 3;
+        if ($csinfo->status == 1 &&  $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
+            //  dd($approvalflow->toauthorid);
+            $toauthorid = 8;
             $statusid = 2;
             $appverpathid = 2;
             // $toemail = null;
             $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($csinfo->status == 2 && $approvalflow->toauthorid = $user->id) {
+        } elseif ($csinfo->status == 2 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
             // dump($user->user_name);
             $toemail = User::where('id', $approvalflow->toauthorid)->value('email');
-            $toauthorid = 6;
-            $statusid = 3;
+            $toauthorid = 9;
+            $statusid = 2;
             $appverpathid = 3;
             $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($csinfo->status == 3 && $approvalflow->toauthorid = $user->id) {
+        } elseif ($csinfo->status == 2 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
+            // dump($user->user_name);
+            $toauthorid = 11;
+            $statusid = 3;
+            $appverpathid = 4;
+            $toemail = User::where('id', $toauthorid)->value('email');
+        } elseif ($csinfo->status == 3 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
+            // dump($user->user_name);
+            $toauthorid = 3;
+            $statusid = 3;
+            $appverpathid = 5;
+            $toemail = User::where('id', $toauthorid)->value('email');
+        } elseif ($csinfo->status == 3 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
             // dump($user->user_name);
             $toauthorid = 6;
             $statusid = 4;
-            $appverpathid = 4;
+            $appverpathid = 5;
             $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($csinfo->status == 4 && $approvalflow->toauthorid = $user->id) {
+        } elseif ($csinfo->status == 4 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
             // dump($user->user_name);
             $toauthorid = 5;
             $statusid = 5;
@@ -308,6 +387,7 @@ class CSController extends Controller
         }
         // Update Requisitioninfo
         $csinfo->status =  $statusid ;
+        $csinfo->nextapproverid = $toauthorid;
         $csinfo->save();
         //Update Approval Flow
         $approvalflow->iscurrentflow = false;
@@ -331,15 +411,15 @@ class CSController extends Controller
         $details = [
             'title' => 'CS approval Pending',
             //'body'  => 'Hello, your request #' . $id . ' was approved successfully.'
-            'body'  => 'You have a pending request http://127.0.0.1:8001/admin/cs/'.$id . ' for approval'
+            'body'  => 'You have a pending request http://10.0.7.200:2021/admin/cs/'.$id . ' for approval'
         ];
 
         // Send plain text email
-        Mail::raw($details['body'], function ($message) use ($toemail, $reqemail, $manageremail) {
-            $message->to($toemail)
-                    ->cc([$reqemail,$manageremail, 'ruh@iwmbd.org'])
-                    ->subject('CS Approval Notification');
-        });
+        // Mail::raw($details['body'], function ($message) use ($toemail, $reqemail, $manageremail) {
+        //     $message->to($toemail)
+        //             ->cc([$reqemail,$manageremail, 'ruh@iwmbd.org'])
+        //             ->subject('CS Approval Notification');
+        // });
 
         return redirect()->route('admin.cs.index')->with(['message' => 'Equipment transfer updated successfully.']);
 
@@ -350,9 +430,9 @@ class CSController extends Controller
 
         $items = DB::table('csinfo as c')
         ->join('csdetails as cd', 'c.id', '=', 'cd.csid')
-        ->join('category as c2', 'c.categoryid', '=', 'c2.id')
-        ->join('subcategory as s', 'c.subcategoryid', '=', 's.id')
-        ->join('division as d', 'c.divisionid', '=', 'd.divisionid')
+        ->join('category as c2', 'cd.categoryid', '=', 'c2.id')
+        ->join('subcategory as s', 'cd.subcategoryid', '=', 's.id')
+        ->join('division as d', 'cd.divisionid', '=', 'd.divisionid')
         ->join('users as u', 'c.csby', '=', 'u.id')
         ->join('vendor as v', 'cd.vendorid', '=', 'v.id')
         ->join('statuses as s2', 'c.status', '=', 's2.id')
@@ -364,7 +444,7 @@ class CSController extends Controller
             'c.csdate',
             's2.status',
             'd.divisionname',
-            'c.projectno',
+            'cd.projectno',
             'c.reqpurpose',
             'c2.categoryname',
             's.subcategoryname',
