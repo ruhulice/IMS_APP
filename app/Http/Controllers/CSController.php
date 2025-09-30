@@ -299,6 +299,7 @@ class CSController extends Controller
             'c.reqpurpose',
             'c2.categoryname',
             's.subcategoryname',
+            'cd.vendorid',
             'v.vendorname',
             'cd.techspecification',
             'cd.unitprice',
@@ -310,12 +311,30 @@ class CSController extends Controller
             'cd.documenttype',
             'cd.documentid',
             'cd.uploadby'
-        )
+        )->orderBy('cd.vendorid', 'asc')
         ->get();
 
-        // dd($csdata);
+        //$mincsdata = $csdata->sortBy('totalprice')->first();
+        $mincsdata = DB::table('csdetails as cd')
+         ->join('vendor as v', 'cd.vendorid', '=', 'v.id')
+         ->select(
+             'cd.csid',
+             'cd.vendorid',
+             'v.vendorname',
+             DB::raw('SUM(cd.totalprice) as totalprice')
+         )
+         ->where('cd.csid', $id)
+         ->groupBy('cd.csid', 'cd.vendorid', 'v.vendorname')
+         ->orderBy('totalprice', 'ASC')
+         ->first(); // ✅ Get the vendor with lowest total price for csid=30
+        //dd($mincsdata);
 
-        return view('cs.show', compact('csdata'));
+        $vendordata = $csdata->where('vendorid', $mincsdata->vendorid)->values();
+
+
+        // dd($vendordata);
+
+        return view('cs.show', compact('csdata', 'mincsdata', 'vendordata'));
         // dd($id);
         // return  redirect()->route('admin.cs.index')->with('success', 'Show CS ');
     }

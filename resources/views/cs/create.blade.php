@@ -121,16 +121,16 @@
                                     <table id="MemTable" class="table table-bordered">
                                         <thead>
                                             <tr>
-                                                <th>Category <span style="color: red">*</span></th>
+                                                <th>Vendor Name<span style="color: red">*</span></th>
+                                                <th>Category<span style="color: red">*</span></th>
                                                 <th>Sub Category<span style="color: red">*</span></th>
-                                                <th>Vendor <span style="color: red">*</span></th>
                                                 <th>Technical Specification <span style="color: red">*</span></th>
                                                 <th>Division<span style="color: red">*</span></th>
                                                 <th>Project No<span style="color: red">*</span></th>
                                                 <th>Unit Price(Approx.) <span style="color: red">*</span></th>
                                                 <th>Quantity <span style="color: red">*</span></th>
                                                 <th>Price (With VAT & IT) <span style="color: red">*</span></th>
-                                                <th>Upload File <span style="color: red">*</span></th>
+                                                <th>Upload File <span style="color: red"></span></th>
                                                 <th class="text-center">Action</th>
                                             </tr>
                                         </thead>
@@ -218,6 +218,14 @@
             count_row++;
             tableMem.append(`
             <tr data-rowid="${count_row}">
+             <td>
+                    <select class="form-control" id="vendorid${count_row}" name="vendorid[]"  required>
+                        <option value="">Select One</option>
+                            @foreach ($vendor as $item)
+                                <option value="{{ $item->id }}">{{ $item->vendorname }}</option>
+                            @endforeach
+                    </select>
+                </td>
                 <td>
                     <select class="form-control" id="categoryid${count_row}" name="categoryid[]" onchange="getEquipmentbyCategory(${count_row})" required>
                     <option value="">Select One</option>
@@ -232,14 +240,7 @@
                     <option value="">Select One</option>
                     </select>
                 </td>
-                <td>
-                    <select class="form-control" id="vendorid${count_row}" name="vendorid[]"  required>
-                        <option value="">Select One</option>
-                            @foreach ($vendor as $item)
-                                <option value="{{ $item->id }}">{{ $item->vendorname }}</option>
-                            @endforeach
-                    </select>
-                </td>
+
                 <td>
                     <input type="text" class="form-control" name="techspecification[]" placeholder="Enter techspecification" required>
                 </td>

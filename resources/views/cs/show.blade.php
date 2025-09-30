@@ -62,10 +62,10 @@
                                 <td class="text-right">{{ number_format($req->totalprice, 2) }}</td>
                             </tr>
                         @endforeach
-                        <tr class="table-secondary">
+                        {{-- <tr class="table-secondary">
                             <td colspan="5" class="text-end"><strong>Total Amount (BDT):</strong></td>
                             <td class="text-right"><strong>{{ number_format($totalPrice, 2) }}</strong></td>
-                        </tr>
+                        </tr> --}}
                     </tbody>
                 </table>
             </div>
@@ -86,48 +86,61 @@
         @endforeach --}}
 
         <!-- MSG file download -->
-        @forelse ($csdata ?? [] as $doc)
-            <div class="content mt-3 border p-2 rounded">
-                <div class="d-flex align-items-center mb-2">
-                    <p class="mb-0 mr-3">
-                        Attached {{ $doc->documenttype == 2 ? 'PDF' : 'MSG' }}:
-                    </p>
+        {{-- <div class="content">
+            @forelse ($csdata ?? [] as $doc)
+                <div class="content mt-3 border p-2 rounded">
+                    <div class="d-flex align-items-center mb-2">
+                        <p class="mb-0 mr-3">
+                            Attached {{ $doc->documenttype == 2 ? 'PDF' : 'MSG' }}:
+                        </p>
+
+                        @if ($doc->documenttype == 2)
+                            <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" target="_blank">
+                                View PDF
+                            </a>
+                        @else
+                            <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" download>
+                                View MSG
+                            </a>
+                        @endif
+                    </div>
 
                     @if ($doc->documenttype == 2)
-                        <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" target="_blank">
-                            View PDF
-                        </a>
-                    @else
-                        <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" download>
-                            View MSG
-                        </a>
+                        <div class="mt-2 pdfContainer" id="pdf-{{ $doc->id }}" style="display: none;">
+                            <embed src="{{ asset('storage/' . $doc->filepath) }}" type="application/pdf" width="100%"
+                                height="600px" />
+                        </div>
                     @endif
                 </div>
+            @empty
+                <div class="alert alert-warning mt-4">
+                    <i class="fa fa-info-circle"></i>
+                    No attachments found for this requisition.
+                </div>
+            @endforelse
 
-                @if ($doc->documenttype == 2)
-                    <div class="mt-2 pdfContainer" id="pdf-{{ $doc->id }}" style="display: none;">
-                        <embed src="{{ asset('storage/' . $doc->filepath) }}" type="application/pdf" width="100%"
-                            height="600px" />
-                    </div>
-                @endif
-            </div>
-        @empty
-            <div class="alert alert-warning mt-4">
-                <i class="fa fa-info-circle"></i>
-                No attachments found for this requisition.
-            </div>
-        @endforelse
-
-
+        </div> --}}
         <!-- Approval Summary -->
-        <div class="content mt-2">
-            <p>
+        <div class="content">
+            <p>From the CS mentioned above table it is found that <strong>{{ $mincsdata->vendorname }} </strong> quoted the
+                lowest price of <strong>TK. {{ $mincsdata->totalprice }}</strong> for the accessories. </p>
+            <p>I request your approval to procure</p>
+
+
+            @foreach ($vendordata as $index => $item)
+                <p>{{ $index + 1 }}. {{ $item->quantity }} Nos. {{ $item->subcategoryname }} from
+                    {{ $item->vendorname }} at a
+                    cost of TK. {{ $item->totalprice }}
+                </p>
+            @endforeach
+
+            {{-- <p>
                 <strong>I request your kind approval to procure the above items at a total cost of TK:
                     {{ number_format($totalPrice, 2) }}</strong>
                 (<span id="totalInWords"></span>)
                 <strong>including VAT & IT under {{ $csdata[0]->divisionname }} Division from
                     Project-{{ $csdata[0]->projectno }}.</strong>
-            </p>
+            </p> --}}
         </div>
 
         <!-- Approver Comment and Actions -->
