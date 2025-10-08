@@ -3,7 +3,8 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ITEquipmentController;
-use App\Http\Controllers\RequisitionController;
+use App\Http\Controllers\MemoController;
+use App\Models\MemoInfo;
 
 /*
 |--------------------------------------------------------------------------
@@ -106,6 +107,9 @@ Route::group(['prefix' => 'admin','as' => 'admin.','middleware' => ['auth','role
     Route::resource('comment', 'CommentController');
     //Requisition
     Route::resource('requisitions', 'RequisitionController');
+    //Memo
+    Route::resource('memo', 'MemoController');
+    //Transfer list
     Route::get('/transfer-list', 'TransferController@getTransferList')->name('transfer-list');
     // Route::get('requisitions/report/{id}', 'RequisitionController@report')->name('requisitions.report');
     Route::put('admin/requisitions/{id}', 'RequisitionController@update')->name('admin.requisitions.update');
@@ -115,6 +119,7 @@ Route::group(['prefix' => 'admin','as' => 'admin.','middleware' => ['auth','role
 });
 //Report
 Route::get('admin/requisitions/report/{id}', 'RequisitionController@report')->name('requisitions.report');
+Route::get('admin/memo/report/{id}', 'MemoController@report')->name('memo.report');
 Route::get('admin/cs/report/{id}', 'CSController@report')->name('cs.report');
 //Data Transfer
 Route::get('admin/transferprojectinfo', 'DataTransferController@transferprojectinfo');
@@ -126,9 +131,9 @@ Route::get('admin/transferdesignation', 'DataTransferController@transferdesignat
 
 
 // category and subcategory list dropdown
-Route::get('/bd-district-list', [RequisitionController::class, 'getProjects']);
+Route::get('/bd-district-list', [MemoController::class, 'getProjects']);
 //Route::get('/bd-district-list', [RequisitionController::class, 'getCategory']);
-Route::get('/get-equipments-by-subcategory', [RequisitionController::class, 'getSubCategory']);
+Route::get('/get-equipments-by-subcategory', [MemoController::class, 'getSubCategory']);
 
 //earlier
 Route::group(['middleware' => ['auth','checkPermission']], function () {

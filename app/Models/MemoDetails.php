@@ -5,16 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class RequisitionDetails extends Model
+class MemoDetails extends Model
 {
     use HasFactory;
-    protected $table = 'requisitiondetails';
+    protected $table = 'memodetails';
 
     public $timestamps = false;
 
     protected $guarded = [];
     //    protected $fillable = [
-    //         'requisitionid',
+    //         'memoid',
     //         'categoryid',
     //         'subcategoryid',
     //         'techspecification',

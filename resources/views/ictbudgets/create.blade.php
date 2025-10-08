@@ -201,7 +201,7 @@
         });
     </script>
     {{-- <script>
-        $('#requisitiondate').datepicker({
+        $('#memodate').datepicker({
             format: 'yyyy-mm-dd',
             autoclose: true,
             orientation: "bottom left"

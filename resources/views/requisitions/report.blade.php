@@ -98,20 +98,20 @@
             <img src="{{ asset('assets/landing/images/iwm2024.png') }}" alt="Logo">
             <h1>INSTITUTE OF WATER MODELLING</h1>
             <p>IWM BHABAN, House 06, Road 3C, Block H, Sector 15, Uttara, Dhaka 1230, Bangladesh</p>
-            <p><strong>Internal Memo</strong></p>
-            <p>Sl No. <strong>{{ $items[0]->id }}</strong></p>
+            <p><strong>Requisition No: {{ $items[0]->id }}</strong></p>
+            {{-- <p>Sl No. <strong>{{ $items[0]->id }}</strong></p> --}}
         </div>
         <div class="content">
             <p><strong>TO: </strong>Executive Director</p>
             <p><strong>Through:</strong> DED (Operation)</p>
             <p><strong>Through:</strong> Director, {{ $items[0]->divisionname }} Division</p>
             <p><strong>From:</strong>{{ $items[0]->name }} ({{ $items[0]->user_name }})</p>
-            <p><strong>Subject:</strong> Procuring items under ICT Systems.</p>
+            <p><strong>Subject:</strong> {{ $items[0]->requisitionsubject }}</p>
             <p><strong>Date:</strong> {{ \Carbon\Carbon::parse($items[0]->requisitiondate)->format('d M Y') }}</p>
             <br>
             <hr>
             <br>
-            <p><strong>Purpose of Memo:</strong> {{ $items[0]->reqpurpose }}</p>
+            <p><strong>Purpose of Requisition:</strong> {{ $items[0]->requisitionpurpose }}</p>
             <br>
         </div>
 

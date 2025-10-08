@@ -98,67 +98,108 @@
             <img src="{{ asset('assets/landing/images/iwm2024.png') }}" alt="Logo">
             <h1>INSTITUTE OF WATER MODELLING</h1>
             <p>IWM BHABAN, House 06, Road 3C, Block H, Sector 15, Uttara, Dhaka 1230, Bangladesh</p>
-            <p><strong>Internal Memo: {{ $items[0]->id }}</strong></p>
+            <p><strong>Internal Memo: {{ $csdata[0]->id }}</strong></p>
             {{-- <p>Sl No. <strong>{{ $items[0]->id }}</strong></p> --}}
         </div>
         <div class="content">
             <p><strong>TO: </strong>Executive Director</p>
             <p><strong>Through: </strong> DED (Operation)</p>
-            <p><strong>Through: </strong> Director, {{ $items[0]->divisionname }} Division</p>
-            <p><strong>From: </strong> {{ $items[0]->name }}</p>
-            <p><strong>Subject: </strong> Procuring items for {{ $items[0]->divisionname }} Division
-                from Project No: {{ $items[0]->projectno }}</p>
-            <p><strong>Date: </strong> {{ \Carbon\Carbon::parse($items[0]->csdate)->format('d M Y') }}</p>
-            <p><strong>Category: </strong>{{ $items[0]->categoryname }}</p>
-            <p><strong>Sub-Category: </strong>{{ $items[0]->subcategoryname }}</p>
+            <p><strong>Through: </strong> Director, {{ $csdata[0]->divisionname }} Division</p>
+            <p><strong>From: </strong> {{ $csdata[0]->name }}</p>
+            <p><strong>Subject: </strong> Procuring items.
+            <p><strong>Date: </strong> {{ \Carbon\Carbon::parse($csdata[0]->csdate)->format('d M Y') }}</p>
+            {{-- <p><strong>Category: </strong>{{ $csdata[0]->categoryname }}</p>
+            <p><strong>Sub-Category: </strong>{{ $csdata[0]->subcategoryname }}</p> --}}
             <br>
             <hr>
             <br>
-            <p><strong>Purpose of Memo:</strong> {{ $items[0]->reqpurpose }}</p>
+            <p><strong>Purpose of CS:</strong> {{ $csdata[0]->reqpurpose }}</p>
             <br>
         </div>
-
         <table class="table-container">
             <thead>
                 <tr>
                     <th>#</th>
                     <th>Vendor</th>
                     <th>Technical Specification</th>
-                    <th>Unit Price(Approx.)</th>
+                    <th>Unit Price</th>
                     <th>Quantity</th>
-                    <th>Total Price (incl. VAT & IT)</th>
+                    <th>Price (with VAT & IT)</th>
                 </tr>
             </thead>
             <tbody>
-                @php $totalPrice = 0; @endphp
-                @foreach ($items as $key => $item)
-                    @php $totalPrice += $item->totalprice; @endphp
+                @php
+                    $currentVendor = null;
+                    $vendorTotal = 0;
+                    $serial = 1;
+                @endphp
+
+                @foreach ($csdata as $index => $req)
+                    {{-- Check if vendor changed --}}
+                    @if ($currentVendor !== $req->vendorname)
+                        {{-- If this is not the first vendor, print total of previous vendor --}}
+                        @if ($currentVendor !== null)
+                            <tr class="table-secondary">
+                                <td colspan="5" class="text-end"><strong>Total for {{ $currentVendor }}
+                                        (BDT)
+                                        :</strong></td>
+                                <td class="text-right"><strong>{{ number_format($vendorTotal, 2) }}</strong></td>
+                            </tr>
+                        @endif
+                        {{-- Start new vendor --}}
+                        @php
+                            $currentVendor = $req->vendorname;
+                            $vendorTotal = 0;
+                        @endphp
+                    @endif
+
+                    {{-- Print item row --}}
                     <tr>
-                        <td>{{ $key + 1 }}</td>
-                        <td>{{ $item->vendorname }}</td>
-                        <td>{{ $item->techspecification }}</td>
-                        <td>{{ number_format($item->unitprice, 2) }}</td>
-                        <td>{{ $item->quantity }}</td>
-                        <td>{{ number_format($item->totalprice, 2) }}</td>
+                        <td>{{ $serial++ }}</td>
+                        <td>{{ $req->vendorname }}</td>
+                        <td>{{ $req->techspecification }}</td>
+                        <td class="text-right">{{ number_format($req->unitprice, 2) }}</td>
+                        <td class="text-center">{{ $req->quantity }}</td>
+                        <td class="text-right">{{ number_format($req->totalprice, 2) }}</td>
                     </tr>
+
+                    {{-- Accumulate vendor total --}}
+                    @php
+                        $vendorTotal += $req->totalprice;
+                    @endphp
+
+                    {{-- If this is the last row, print total for current vendor --}}
+                    @if ($loop->last)
+                        <tr class="table-secondary">
+                            <td colspan="5" class="text-end"><strong>Total for {{ $currentVendor }}
+                                    (BDT):</strong></td>
+                            <td class="text-right"><strong>{{ number_format($vendorTotal, 2) }}</strong></td>
+                        </tr>
+                    @endif
                 @endforeach
-                <tr class="total-row">
-                    <td colspan="5" style="text-align: right;">Total Amount (BDT):</td>
-                    <td>{{ number_format($totalPrice, 2) }}</td>
-                </tr>
             </tbody>
         </table>
 
-        <div class="content" style="margin-top: 30px;">
+        <div class="content">
+            <p>From the CS mentioned above table it is found that <strong>{{ $mincsdata->vendorname }} </strong> quoted
+                the
+                lowest price of <strong>TK. {{ $mincsdata->totalprice }}</strong> for the accessories. </p>
+            <p>I request your approval to procure</p>
+
+
+            @foreach ($vendordata as $index => $item)
+                <p>{{ $index + 1 }}. {{ $item->quantity }} Nos. {{ $item->subcategoryname }} from
+                    {{ $item->vendorname }} at a
+                    cost of TK. {{ $item->totalprice }}
+                </p>
+            @endforeach
+
             <p>
-                <strong>
-                    I request your kind approval to procure the above items at a total cost of TK:
-                    {{ number_format($totalPrice, 2) }}
-                </strong>(<span id="totalInWords"></span>) <strong> including VAT & IT under
-                    {{ $items[0]->divisionname }} Division from Project-{{ $items[0]->projectno }}.
-                </strong>
+                <strong>Total cost of TK:
+                    {{ number_format($mincsdata->totalprice, 2) }}</strong>
+                (<span id="totalInWords"></span>)
+                <strong>including VAT & IT.</strong>
             </p>
-            <br>
             <p>Recommended by the procurement committee:</p>
         </div>
         <div class="content" style="margin-top: 30px;">
@@ -206,7 +247,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            const total = parseFloat("{{ $totalPrice }}");
+            const total = parseFloat("{{ $mincsdata->totalprice }}");
             const inWords = numberToWords(Math.round(total));
             document.getElementById('totalInWords').innerText = inWords;
         });

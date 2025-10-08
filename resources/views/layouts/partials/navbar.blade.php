@@ -89,7 +89,11 @@
             </li>
             <li>
                 <a class="{{ request()->is('admin/requisitions') ? ' active' : '' }}"
-                    href="{{ route('admin.requisitions.index') }}">Memo Management</a>
+                    href="{{ route('admin.requisitions.index') }}">Requisition Management</a>
+            </li>
+            <li>
+                <a class="{{ request()->is('admin/memo') ? ' active' : '' }}"
+                    href="{{ route('admin.memo.index') }}">Memo Management</a>
             </li>
             <li>
                 <a class="{{ request()->is('admin/cs') ? ' active' : '' }}"

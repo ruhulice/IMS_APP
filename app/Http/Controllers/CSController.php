@@ -123,12 +123,32 @@ class CSController extends Controller
         $category = Category::whereIn('categoryid', ['CM','CP','CS','CE','CA'])->get();
         $divisions  = Division::all();
         $vendor =  Vendor::where('vtype', 'IT') ->orderBy('vendorname', 'asc')->get();
-
-        // $users      = User::select('users.*')->leftJoin('user_roles', 'users.id', '=', 'user_roles.user_id')->where('user_roles.role_id', 5)->where('users.is_active', true)->get();
-
-        // return view('transfer.create', compact('subcategory','equipments', 'conditions', 'divisions', 'statues', 'users','divisions'));
         $users = User::all();
-        return view('cs.create', compact('users', 'category', 'divisions', 'vendor'));
+        $memos = DB::table('memoinfo as rf')
+            ->join('memodetails as rfd', 'rf.id', '=', 'rfd.memoid')
+            ->select(
+                'rf.id',
+                'rfd.id as memodetaulsid',
+                'rf.subjectrequ',
+                'rf.memodate',
+                'rf.memoby',
+                'rf.status',
+                'rf.reqpurpose',
+                'rf.totalamount',
+                'rfd.categoryid',
+                'rfd.subcategoryid',
+                'rfd.techspecification',
+                'rfd.divisionid',
+                'rfd.projectno',
+                'rfd.empinitial',
+                'rfd.quantity',
+                'rfd.rate',
+                'rfd.uom',
+                'rfd.price'
+            )
+            ->where('rf.status', 5)
+            ->get();
+        return view('cs.create', compact('users', 'category', 'divisions', 'vendor', 'memos'));
     }
 
     public function store(Request $request)
@@ -331,12 +351,8 @@ class CSController extends Controller
 
         $vendordata = $csdata->where('vendorid', $mincsdata->vendorid)->values();
 
-
-        // dd($vendordata);
-
         return view('cs.show', compact('csdata', 'mincsdata', 'vendordata'));
-        // dd($id);
-        // return  redirect()->route('admin.cs.index')->with('success', 'Show CS ');
+
     }
     public function update(Request $request, $id)
     {
@@ -404,7 +420,7 @@ class CSController extends Controller
             $appverpathid = 5;
             $toemail = User::where('id', $toauthorid)->value('email');
         }
-        // Update Requisitioninfo
+        // Update MemoInfo
         $csinfo->status =  $statusid ;
         $csinfo->nextapproverid = $toauthorid;
         $csinfo->save();
@@ -445,9 +461,7 @@ class CSController extends Controller
     }
     public function report($id)
     {
-        // dd($id);
-
-        $items = DB::table('csinfo as c')
+        $csdata = DB::table('csinfo as c')
         ->join('csdetails as cd', 'c.id', '=', 'cd.csid')
         ->join('category as c2', 'cd.categoryid', '=', 'c2.id')
         ->join('subcategory as s', 'cd.subcategoryid', '=', 's.id')
@@ -467,6 +481,7 @@ class CSController extends Controller
             'c.reqpurpose',
             'c2.categoryname',
             's.subcategoryname',
+            'cd.vendorid',
             'v.vendorname',
             'cd.techspecification',
             'cd.unitprice',
@@ -478,8 +493,59 @@ class CSController extends Controller
             'cd.documenttype',
             'cd.documentid',
             'cd.uploadby'
-        )
+        )->orderBy('cd.vendorid', 'asc')
         ->get();
+
+        //$mincsdata = $csdata->sortBy('totalprice')->first();
+        $mincsdata = DB::table('csdetails as cd')
+         ->join('vendor as v', 'cd.vendorid', '=', 'v.id')
+         ->select(
+             'cd.csid',
+             'cd.vendorid',
+             'v.vendorname',
+             DB::raw('SUM(cd.totalprice) as totalprice')
+         )
+         ->where('cd.csid', $id)
+         ->groupBy('cd.csid', 'cd.vendorid', 'v.vendorname')
+         ->orderBy('totalprice', 'ASC')
+         ->first(); // ✅ Get the vendor with lowest total price for csid=30
+        //dd($mincsdata);
+
+        $vendordata = $csdata->where('vendorid', $mincsdata->vendorid)->values();
+
+        // $items = DB::table('csinfo as c')
+        // ->join('csdetails as cd', 'c.id', '=', 'cd.csid')
+        // ->join('category as c2', 'cd.categoryid', '=', 'c2.id')
+        // ->join('subcategory as s', 'cd.subcategoryid', '=', 's.id')
+        // ->join('division as d', 'cd.divisionid', '=', 'd.divisionid')
+        // ->join('users as u', 'c.csby', '=', 'u.id')
+        // ->join('vendor as v', 'cd.vendorid', '=', 'v.id')
+        // ->join('statuses as s2', 'c.status', '=', 's2.id')
+        // ->where('c.id', $id)
+        // ->select(
+        //     'c.id',
+        //     'u.user_name',
+        //     'u.name',
+        //     'c.csdate',
+        //     's2.status',
+        //     'd.divisionname',
+        //     'cd.projectno',
+        //     'c.reqpurpose',
+        //     'c2.categoryname',
+        //     's.subcategoryname',
+        //     'v.vendorname',
+        //     'cd.techspecification',
+        //     'cd.unitprice',
+        //     'cd.quantity',
+        //     'cd.totalprice',
+        //     'c.reqpurpose',
+        //     'cd.filename',
+        //     'cd.filepath',
+        //     'cd.documenttype',
+        //     'cd.documentid',
+        //     'cd.uploadby'
+        // )
+        // ->get();
 
 
         //Approval flow
@@ -504,7 +570,7 @@ class CSController extends Controller
 
 
         //return view('gate_pass.gate_pass_print', compact('items'));
-        return view('cs.report', compact('items', 'approvalFlows'));
+        return view('cs.report', compact('csdata', 'approvalFlows', 'mincsdata', 'vendordata'));
 
     }
 

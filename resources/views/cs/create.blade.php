@@ -122,8 +122,8 @@
                                         <thead>
                                             <tr>
                                                 <th>Vendor Name<span style="color: red">*</span></th>
-                                                <th>Category<span style="color: red">*</span></th>
-                                                <th>Sub Category<span style="color: red">*</span></th>
+                                                <th>Memo subject+ Details ID<span style="color: red">*</span></th>
+                                                {{-- <th>Sub Category<span style="color: red">*</span></th> --}}
                                                 <th>Technical Specification <span style="color: red">*</span></th>
                                                 <th>Division<span style="color: red">*</span></th>
                                                 <th>Project No<span style="color: red">*</span></th>
@@ -150,146 +150,148 @@
     <script src="{{ asset('assets/js/plugins/bootstrap-select/js/bootstrap-select.min.js') }}"></script>
     <script src="{{ asset('assets/js/plugins/bootstrap-datepicker/js/bootstrap-datepicker.js') }}"></script>
     <script>
-        $('#requisitiondate').datepicker({
-            format: 'yyyy-mm-dd',
-            autoclose: true,
-            orientation: "bottom left"
-        });
-
-        function getDistrictListByDivCode(rowId) {
-            let division_code = $('#divisionid' + rowId).val();
-            //console.log(division_code);
-            $.ajax({
-                type: "GET",
-                url: "/bd-district-list",
-                data: {
-                    division_code
-                },
-                dataType: "json",
-                success: function(response) {
-                    //console.log(response);
-                    $('#projectno' + rowId).empty().append('<option value="">Select One</option>');
-                    $.each(response, function(projectTitle, projectno) {
-                        $('#projectno' + rowId).append(
-                            `<option value="${projectno}">${projectno}-${projectTitle}</option>`);
-                    });
-                }
-            });
-            // let categoryId = $('#categoryid' + rowId).val();
-            //     $.ajax({
-            //         type: "GET",
-            //         url: "/get-equipments-by-subcategory",
-            //         data: {
-            //             categoryId
-            //         },
-            //         dataType: "json",
-            //         success: function(response) {
-            //             $('#subcategoryid' + rowId).empty().append('<option value="">Select One</option>');
-            //             $.each(response, function(key, value) {
-            //                 $('#subcategoryid' + rowId).append(`<option value="${key}">${value}</option>`);
-            //             });
-            //         }
-            //     });
-        }
-
-
-        function getEquipmentbyCategory(rowId) {
-            let categoryId = $('#categoryid' + rowId).val();
-            $.ajax({
-                type: "GET",
-                url: "/get-equipments-by-subcategory",
-                data: {
-                    categoryId
-                },
-                dataType: "json",
-                success: function(response) {
-                    $('#subcategoryid' + rowId).empty().append('<option value="">Select One</option>');
-                    $.each(response, function(key, value) {
-                        $('#subcategoryid' + rowId).append(`<option value="${key}">${value}</option>`);
-                    });
-                }
+        $(document).ready(function() {
+            // Datepicker initialization
+            $('#memodate').datepicker({
+                format: 'yyyy-mm-dd',
+                autoclose: true,
+                orientation: "bottom left"
             });
 
-        }
+            // 🔹 Load District list by Division Code
+            function getDistrictListByDivCode(rowId) {
+                let division_code = $('#divisionid' + rowId).val();
+                $.ajax({
+                    type: "GET",
+                    url: "/bd-district-list",
+                    data: {
+                        division_code
+                    },
+                    dataType: "json",
+                    success: function(response) {
+                        $('#projectno' + rowId)
+                            .empty()
+                            .append('<option value="">Select One</option>');
+                        $.each(response, function(projectTitle, projectno) {
+                            $('#projectno' + rowId).append(
+                                `<option value="${projectno}">${projectno} - ${projectTitle}</option>`
+                            );
+                        });
+                    }
+                });
+            }
 
-        let count_row = parseInt(findTableMaxRowId('#Metable'));
-        const tableMem = $('#MemTable').children('tbody');
-        $('#addRow').click(function() {
-            count_row++;
-            tableMem.append(`
+            // 🔹 Load Equipment List by Category
+            function getEquipmentbyCategory(rowId) {
+                let categoryId = $('#categoryid' + rowId).val();
+                $.ajax({
+                    type: "GET",
+                    url: "/get-equipments-by-subcategory",
+                    data: {
+                        categoryId
+                    },
+                    dataType: "json",
+                    success: function(response) {
+                        $('#subcategoryid' + rowId)
+                            .empty()
+                            .append('<option value="">Select One</option>');
+                        $.each(response, function(key, value) {
+                            $('#subcategoryid' + rowId).append(
+                                `<option value="${key}">${value}</option>`
+                            );
+                        });
+                    }
+                });
+            }
+
+            // 🔹 Find last row id
+            function findTableMaxRowId(table_id) {
+                let rows = $(table_id + " tr");
+                if (rows.length > 0) {
+                    return rows.last().data("rowid") || 0;
+                }
+                return 0;
+            }
+
+            // 🔹 Add new row dynamically
+            let count_row = parseInt(findTableMaxRowId('#MemTable'));
+            const tableMem = $('#MemTable').children('tbody');
+
+            $('#addRow').click(function() {
+                count_row++;
+                tableMem.append(`
             <tr data-rowid="${count_row}">
-             <td>
-                    <select class="form-control" id="vendorid${count_row}" name="vendorid[]"  required>
+                <td>
+                    <select class="form-control" id="vendorid${count_row}" name="vendorid[]" required>
                         <option value="">Select One</option>
-                            @foreach ($vendor as $item)
-                                <option value="{{ $item->id }}">{{ $item->vendorname }}</option>
-                            @endforeach
-                    </select>
-                </td>
-                <td>
-                    <select class="form-control" id="categoryid${count_row}" name="categoryid[]" onchange="getEquipmentbyCategory(${count_row})" required>
-                    <option value="">Select One</option>
-                        @foreach ($category as $item)
-                            <option value="{{ $item->id }}">{{ $item->categoryname }}
-                            </option>
+                        @foreach ($vendor as $item)
+                            <option value="{{ $item->id }}">{{ $item->vendorname }}</option>
                         @endforeach
                     </select>
                 </td>
                 <td>
-                    <select class="form-control" id="subcategoryid${count_row}" name="subcategoryid[]" required>
-                    <option value="">Select One</option>
-                    </select>
-                </td>
-
-                <td>
-                    <input type="text" class="form-control" name="techspecification[]" placeholder="Enter techspecification" required>
-                </td>
-                <td>
-                    <select class="form-control" id="divisionid${count_row}" name="divisionid[]" onchange="getDistrictListByDivCode(${count_row})" required>
-                    <option value="">Select One</option>
-                        @foreach ($divisions as $item)
-                            <option value="{{ $item->divisionid }}">{{ $item->divisionname }}
+                    <select class="form-control memoid-select" id="memoid${count_row}" name="memoid[]" required>
+                        <option value="">Select One</option>
+                        @foreach ($memos as $item)
+                            <option 
+                                value="{{ $item->id }}" 
+                                data-techspecification="{{ $item->techspecification }}"
+                                data-divisionid="{{ $item->divisionid }}"
+                                data-projectno="{{ $item->projectno }}"
+                                data-rate="{{ $item->rate }}"
+                                data-quantity="{{ $item->quantity }}"
+                                data-price="{{ $item->price }}">
+                                {{ $item->subjectrequ }}-{{ $item->memodetaulsid }}
                             </option>
                         @endforeach
-                   </select>
-                </td>
-                <td>
-                    <select class="form-control" id="projectno${count_row}" name="projectno[]" required>
-                    <option value="">Select One</option>
                     </select>
                 </td>
-                <td><input type="number" class="form-control rate-input" name="rate[]" value="1" min="0" required></td>
-                <td><input type="number" class="form-control quantity-input" name="quantity[]" value="1" min="0" required></td>
-                <td><input type="number" class="form-control price-input" name="price[]" value="1" readonly></td>
-                <td> <input type="file" name="pdffile[]" class="form-control-file" accept="application/pdf"></td>
+                <td><input type="text" class="form-control techspecification-input" name="techspecification[]" readonly></td>
+                <td><input type="text" class="form-control divisionid-input" name="divisionid[]" readonly></td>
+                <td><input type="text" class="form-control projectno-input" name="projectno[]" readonly></td>
+                <td><input type="number" class="form-control rate-input" name="rate[]" value="0" min="0" readonly></td>
+                <td><input type="number" class="form-control quantity-input" name="quantity[]" value="0" min="0" readonly></td>
+                <td><input type="number" class="form-control price-input" name="price[]" value="0" readonly></td>
+                <td><input type="file" name="pdffile[]" class="form-control-file" accept="application/pdf"></td>
                 <td class="text-center">
                     <button type="button" class="btn btn-danger btnDeleteMem"><i class="fa fa-times"></i></button>
                 </td>
             </tr>
         `);
-
-            let $newRow = tableMem.find(`tr[data-rowid="${count_row}"]`);
-
-            $newRow.find('.rate-input, .quantity-input').on('input', function() {
-                let rate = parseFloat($newRow.find('.rate-input').val()) || 0;
-                let quantity = parseFloat($newRow.find('.quantity-input').val()) || 0;
-                let price = rate * quantity;
-                $newRow.find('.price-input').val(price.toFixed(2));
             });
 
-            $newRow.find('.rate-input').trigger('input');
-        });
+            // 🔹 Auto-calculate price when rate or quantity changes
+            $(document).on('input', '.rate-input, .quantity-input', function() {
+                const row = $(this).closest('tr');
+                const rate = parseFloat(row.find('.rate-input').val()) || 0;
+                const qty = parseFloat(row.find('.quantity-input').val()) || 0;
+                row.find('.price-input').val((rate * qty).toFixed(2));
+            });
 
-        $("#MemTable").on('click', '.btnDeleteMem', function() {
-            $(this).closest('tr').remove();
-        });
+            // 🔹 When memo is selected, fill rate, quantity, and price automatically
+            $(document).on('change', '.memoid-select', function() {
+                const selected = $(this).find('option:selected');
+                const row = $(this).closest('tr');
+                const techspecification = selected.data('techspecification');
+                const divisionid = selected.data('divisionid');
+                const projectno = selected.data('projectno');
+                const rate = selected.data('rate') || 0;
+                const quantity = selected.data('quantity') || 0;
+                const price = selected.data('price') || 0;
 
-        function findTableMaxRowId(table_id) {
-            let rows = $(table_id + " tr");
-            if (rows.length > 0) {
-                return rows.last().data("rowid") || 0;
-            }
-            return 0;
-        }
+                row.find('.techspecification-input').val(techspecification);
+                row.find('.divisionid-input').val(divisionid);
+                row.find('.projectno-input').val(projectno);
+                row.find('.rate-input').val(rate);
+                row.find('.quantity-input').val(quantity);
+                row.find('.price-input').val(price);
+            });
+
+            // 🔹 Delete row
+            $(document).on('click', '.btnDeleteMem', function() {
+                $(this).closest('tr').remove();
+            });
+        });
     </script>
+
 @endsection

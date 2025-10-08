@@ -27,16 +27,16 @@
                 </div>
                 <div class="col-md-4"><strong>Created By:</strong> {{ $csdata[0]->user_name }}</div>
             </div>
-            <div class="row mt-2">
+            {{-- <div class="row mt-2">
                 <div class="col-md-4"><strong>Division:</strong> {{ $csdata[0]->divisionname }}</div>
                 <div class="col-md-4"><strong>Project No:</strong> {{ $csdata[0]->projectno }}</div>
-            </div>
+            </div> --}}
             <hr>
             <p><strong>Purpose of Requisition:</strong> {{ $csdata[0]->reqpurpose }}</p>
         </div>
 
         <!-- Requisition Table -->
-        <div class="content mb-3">
+        <div class="content mb-0">
             <div class="table-responsive">
                 <table class="table table-bordered table-striped align-middle">
                     <thead class="table-primary text-center">
@@ -46,80 +46,64 @@
                             <th>Technical Specification</th>
                             <th>Unit Price</th>
                             <th>Quantity</th>
-                            <th>Price(with VAT & IT)</th>
+                            <th>Price (with VAT & IT)</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @php $totalPrice = 0; @endphp
+                        @php
+                            $currentVendor = null;
+                            $vendorTotal = 0;
+                            $serial = 1;
+                        @endphp
+
                         @foreach ($csdata as $index => $req)
-                            @php $totalPrice += $req->unitprice; @endphp
+                            {{-- Check if vendor changed --}}
+                            @if ($currentVendor !== $req->vendorname)
+                                {{-- If this is not the first vendor, print total of previous vendor --}}
+                                @if ($currentVendor !== null)
+                                    <tr class="table-secondary">
+                                        <td colspan="5" class="text-end"><strong>Total for {{ $currentVendor }}
+                                                (BDT)
+                                                :</strong></td>
+                                        <td class="text-right"><strong>{{ number_format($vendorTotal, 2) }}</strong></td>
+                                    </tr>
+                                @endif
+                                {{-- Start new vendor --}}
+                                @php
+                                    $currentVendor = $req->vendorname;
+                                    $vendorTotal = 0;
+                                @endphp
+                            @endif
+
+                            {{-- Print item row --}}
                             <tr>
-                                <td>{{ $index + 1 }}</td>
+                                <td>{{ $serial++ }}</td>
                                 <td>{{ $req->vendorname }}</td>
                                 <td>{{ $req->techspecification }}</td>
                                 <td class="text-right">{{ number_format($req->unitprice, 2) }}</td>
                                 <td class="text-center">{{ $req->quantity }}</td>
                                 <td class="text-right">{{ number_format($req->totalprice, 2) }}</td>
                             </tr>
+
+                            {{-- Accumulate vendor total --}}
+                            @php
+                                $vendorTotal += $req->totalprice;
+                            @endphp
+
+                            {{-- If this is the last row, print total for current vendor --}}
+                            @if ($loop->last)
+                                <tr class="table-secondary">
+                                    <td colspan="5" class="text-end"><strong>Total for {{ $currentVendor }}
+                                            (BDT):</strong></td>
+                                    <td class="text-right"><strong>{{ number_format($vendorTotal, 2) }}</strong></td>
+                                </tr>
+                            @endif
                         @endforeach
-                        {{-- <tr class="table-secondary">
-                            <td colspan="5" class="text-end"><strong>Total Amount (BDT):</strong></td>
-                            <td class="text-right"><strong>{{ number_format($totalPrice, 2) }}</strong></td>
-                        </tr> --}}
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- Attachment view -->
-
-        {{-- @foreach ($csdata as $doc)
-            <div class="content mt-3 border p-2 rounded">
-                <p>
-                    Attached :
-
-                    <a href="{{ Storage::url('csfiles/' . $doc->filename) }}" target="_blank">
-                        View Document
-                    </a>
-                </p>
-            </div>
-        @endforeach --}}
-
-        <!-- MSG file download -->
-        {{-- <div class="content">
-            @forelse ($csdata ?? [] as $doc)
-                <div class="content mt-3 border p-2 rounded">
-                    <div class="d-flex align-items-center mb-2">
-                        <p class="mb-0 mr-3">
-                            Attached {{ $doc->documenttype == 2 ? 'PDF' : 'MSG' }}:
-                        </p>
-
-                        @if ($doc->documenttype == 2)
-                            <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" target="_blank">
-                                View PDF
-                            </a>
-                        @else
-                            <a href="{{ asset('storage/' . $doc->filepath) }}" class="btn btn-secondary" download>
-                                View MSG
-                            </a>
-                        @endif
-                    </div>
-
-                    @if ($doc->documenttype == 2)
-                        <div class="mt-2 pdfContainer" id="pdf-{{ $doc->id }}" style="display: none;">
-                            <embed src="{{ asset('storage/' . $doc->filepath) }}" type="application/pdf" width="100%"
-                                height="600px" />
-                        </div>
-                    @endif
-                </div>
-            @empty
-                <div class="alert alert-warning mt-4">
-                    <i class="fa fa-info-circle"></i>
-                    No attachments found for this requisition.
-                </div>
-            @endforelse
-
-        </div> --}}
         <!-- Approval Summary -->
         <div class="content">
             <p>From the CS mentioned above table it is found that <strong>{{ $mincsdata->vendorname }} </strong> quoted the
@@ -134,13 +118,13 @@
                 </p>
             @endforeach
 
-            {{-- <p>
-                <strong>I request your kind approval to procure the above items at a total cost of TK:
-                    {{ number_format($totalPrice, 2) }}</strong>
+            <p>
+                <strong>Total cost of TK:
+                    {{ number_format($mincsdata->totalprice, 2) }}</strong>
                 (<span id="totalInWords"></span>)
-                <strong>including VAT & IT under {{ $csdata[0]->divisionname }} Division from
-                    Project-{{ $csdata[0]->projectno }}.</strong>
-            </p> --}}
+                <strong>including VAT & IT.</strong>
+            </p>
+            <p>Recommended by the procurement committee:</p>
         </div>
 
         <!-- Approver Comment and Actions -->
@@ -173,6 +157,7 @@
     <script src="{{ asset('assets/js/plugins/bootstrap-select/js/bootstrap-select.min.js') }}"></script>
     <script src="{{ asset('assets/js/plugins/bootstrap-datepicker/js/bootstrap-datepicker.js') }}"></script>
 
+    <!-- Script to toggle PDF views (if attachments are re-enabled) -->
     <script>
         function numberToWords(num) {
             const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
@@ -196,7 +181,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            const total = parseFloat("{{ $totalPrice }}");
+            const total = parseFloat("{{ $mincsdata->totalprice }}");
             const inWords = numberToWords(Math.round(total));
             document.getElementById('totalInWords').innerText = inWords;
 
@@ -216,7 +201,6 @@
             });
         });
     </script>
-    <!-- Script to toggle PDF views -->
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             document.querySelectorAll(".togglePdf").forEach(button => {

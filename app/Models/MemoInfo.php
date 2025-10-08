@@ -5,17 +5,17 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class RequisitionInfo extends Model
+class MemoInfo extends Model
 {
     use HasFactory;
-    protected $table = 'requisitioninfo';
+    protected $table = 'memoinfo';
 
     public $timestamps = false;
 
     protected $guarded = [];
     // protected $fillable = [
-    //     'requisitiondate',
-    //     'requisitionby',
+    //     'memodate',
+    //     'memoby',
     //     'status',
     //     'divisionid',
     //     'projectno',

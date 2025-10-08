@@ -13,7 +13,7 @@
                 <a class="breadcrumb-item" href="{{ url('/dashboard') }}">
                     <i class="fa fa-dashboard"></i> Dashboard
                 </a>
-                <span class="breadcrumb-item active">Memo Dashboard</span>
+                <span class="breadcrumb-item active">Requisition Dashboard</span>
             </nav>
         </div>
     </div>
@@ -25,7 +25,7 @@
                     <form action="{{ route('admin.requisitions.store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         <div class="block-header block-header-default">
-                            <h2 class="block-title">Memo Creation</h2>
+                            <h2 class="block-title">Requisition Creation</h2>
                             <div class="block-options">
                                 <a class="btn btn-danger" href="{{ route('admin.requisitions.index') }}">Back</a>
                                 <button type="submit" class="btn btn-success">Submit</button>
@@ -41,7 +41,7 @@
                                                 <label class="font-weight-bold">Requisition By <span
                                                         style="color: red">*</span></label>
                                                 <select class="form-control selectpicker" data-live-search="true"
-                                                    name="requisitionby" required>
+                                                    name="memoby" required>
                                                     <option value="">Select One</option>
                                                     @foreach ($users as $item)
                                                         <option value="{{ $item->id }}">{{ $item->name }}</option>
@@ -77,17 +77,26 @@
 
                                         <div class="col-md-2">
                                             <div class="form-group">
-                                                <label class="font-weight-bold">Memo Date <span
+                                                <label class="font-weight-bold">Requisition Date <span
                                                         style="color: red">*</span></label>
                                                 <input type="text" class="form-control" id="requisitiondate"
                                                     name="requisitiondate" value="{{ date('Y-m-d') }}" required>
                                             </div>
                                         </div>
-                                        <div class="col-md-10">
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label class="font-weight-bold">Requisition Subject <span
+                                                        style="color: red">*</span></label>
+                                                <input type="text" class="form-control" id="requisitionsubject"
+                                                    name="requisitionsubject" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">Upload memo </label>
-                                                <input type="file" name="pdffile" id="pdffile"
-                                                    class="form-control-file" accept="application/pdf">
+                                                {{-- <input type="file" name="pdffile" id="pdffile" class="form-control-file" accept="application/pdf"> --}}
+                                                <input type="file" name="pdffile[]" id="pdffile"
+                                                    class="form-control-file" accept="application/pdf" multiple>
                                             </div>
                                         </div>
                                     </div>
@@ -95,9 +104,9 @@
                                     <div class="row">
                                         <div class="col-md-12">
                                             <div class="form-group">
-                                                <label class="font-weight-bold">Body of Memo <span
+                                                <label class="font-weight-bold">Purpose of Requisition <span
                                                         style="color: red">*</span></label>
-                                                <textarea class="form-control" id="reqpurpose" name="reqpurpose" rows="3" required>{{ old('reqpurpose') }}</textarea>
+                                                <textarea class="form-control" id="requisitionpurpose" name="requisitionpurpose" rows="3" required>{{ old('requisitionpurpose') }}</textarea>
                                             </div>
                                         </div>
                                     </div>
@@ -152,7 +161,7 @@
     <script src="{{ asset('assets/js/plugins/bootstrap-select/js/bootstrap-select.min.js') }}"></script>
     <script src="{{ asset('assets/js/plugins/bootstrap-datepicker/js/bootstrap-datepicker.js') }}"></script>
     <script>
-        $('#requisitiondate').datepicker({
+        $('#memodate').datepicker({
             format: 'yyyy-mm-dd',
             autoclose: true,
             orientation: "bottom left"

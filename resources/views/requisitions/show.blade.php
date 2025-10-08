@@ -32,7 +32,7 @@
                 <div class="col-md-4"><strong>Project No:</strong> {{ $requisitions[0]->projectno }}</div>
             </div> --}}
             <hr>
-            <p><strong>Purpose of Requisition:</strong> {{ $requisitions[0]->reqpurpose }}</p>
+            <p><strong>Purpose of Requisition:</strong> {{ $requisitions[0]->requisitionpurpose }}</p>
         </div>
 
         <!-- Requisition Table -->
