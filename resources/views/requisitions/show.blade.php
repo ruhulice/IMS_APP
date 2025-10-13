@@ -25,7 +25,7 @@
                 <div class="col-md-4"><strong>Date:</strong>
                     {{ \Carbon\Carbon::parse($requisitions[0]->requisitiondate)->format('d M Y') }}
                 </div>
-                <div class="col-md-4"><strong>Created By:</strong> {{ $requisitions[0]->name }}</div>
+                <div class="col-md-4"><strong>Created By:</strong> {{ $requisitions[0]->requisitionby }}</div>
             </div>
             {{-- <div class="row mt-2">
                 <div class="col-md-4"><strong>Division:</strong> {{ $requisitions[0]->divisionname }}</div>

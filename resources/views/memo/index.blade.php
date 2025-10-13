@@ -157,11 +157,11 @@
                                         <td>{{ $item->categoryname }}</td>
                                         <td>{{ $item->subcategoryname }}</td>
                                         <td>{{ $item->techspecification }}</td>
-                                        <td class="text-truncate" style="max-width:20px;">{{ $item->user_name }}</td>
+                                        <td class="text-truncate" style="max-width:20px;">{{ $item->empinitial }}</td>
                                         <td class="text-truncate" style="max-width:20px;">
                                             {{ date('Y-m-d', strtotime($item->memodate)) }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->status }}</td>
-                                        <td class="text-truncate" style="max-width:20px;">{{ $item->divisionname }}</td>
+                                        <td class="text-truncate" style="max-width:20px;">{{ $item->divisionid }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->projectno }}</td>
                                         <td>{{ $item->empinitial }}</td>
                                         <td>{{ $item->rate }}</td>

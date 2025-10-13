@@ -25,14 +25,14 @@
                 <div class="col-md-4"><strong>Date:</strong>
                     {{ \Carbon\Carbon::parse($requisitions[0]->memodate)->format('d M Y') }}
                 </div>
-                <div class="col-md-4"><strong>Created By:</strong> {{ $requisitions[0]->name }}</div>
+                <div class="col-md-4"><strong>Created By:</strong> {{ $requisitions[0]->empinitial }}</div>
             </div>
             {{-- <div class="row mt-2">
                 <div class="col-md-4"><strong>Division:</strong> {{ $requisitions[0]->divisionname }}</div>
                 <div class="col-md-4"><strong>Project No:</strong> {{ $requisitions[0]->projectno }}</div>
             </div> --}}
             <hr>
-            <p><strong>Purpose of Requisition:</strong> {{ $requisitions[0]->reqpurpose }}</p>
+            <p><strong>Purpose of Requisition:</strong> {{ $requisitions[0]->memobody }}</p>
         </div>
 
         <!-- Requisition Table -->
@@ -63,7 +63,7 @@
                                 <td>{{ $req->categoryname }}</td>
                                 <td>{{ $req->subcategoryname }}</td>
                                 <td>{{ $req->techspecification }}</td>
-                                <td>{{ $req->divisionname }}</td>
+                                <td>{{ $req->divisionid }}</td>
                                 <td>{{ $req->projectno }}</td>
                                 <td>{{ $req->empinitial }}</td>
                                 <td class="text-right">{{ number_format($req->rate, 2) }}</td>
@@ -162,7 +162,7 @@
                 <strong>I request your kind approval to procure the above items at a total cost of TK:
                     {{ number_format($totalPrice, 2) }}</strong>
                 (<span id="totalInWords"></span>)
-                <strong>including VAT & IT under {{ $requisitions[0]->divisionname }} Division from
+                <strong>including VAT & IT under {{ $requisitions[0]->divisionid }} Division from
                     Project-{{ $requisitions[0]->projectno }}.</strong>
             </p>
         </div>

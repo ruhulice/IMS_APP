@@ -36,51 +36,19 @@
                             <div class="row modify_section">
                                 <div class="col-md-12">
                                     <div class="row">
-                                        {{-- <div class="col-md-3">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">Requisition By <span
-                                                        style="color: red">*</span></label>
-                                                <select class="form-control selectpicker" data-live-search="true"
-                                                    name="memoby" required>
-                                                    <option value="">Select One</option>
-                                                    @foreach ($users as $item)
-                                                        <option value="{{ $item->id }}">{{ $item->name }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                        </div> --}}
-
-                                        {{-- <div class="col-md-4">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">Division <span
-                                                        style="color: red">*</span></label>
-                                                <select class="form-control" id="divisionid" name="divisionid"
-                                                    onchange="getDistrictListByDivCode()" required>
-                                                    <option value="">Select One</option>
-                                                    @foreach ($divisions as $item)
-                                                        <option value="{{ $item->divisionid }}">{{ $item->divisionname }}
-                                                        </option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                        </div> --}}
-
-                                        {{-- <div class="col-md-4">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">Project <span
-                                                        style="color: red">*</span></label>
-                                                <select class="form-control" id="projectno" name="projectno" required>
-                                                    <option value="">Select One</option>
-                                                </select>
-                                            </div>
-                                        </div> --}}
-
                                         <div class="col-md-2">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">Requisition Date <span
                                                         style="color: red">*</span></label>
                                                 <input type="text" class="form-control" id="requisitiondate"
                                                     name="requisitiondate" value="{{ date('Y-m-d') }}" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-1">
+                                            <div class="form-group">
+                                                <label class="font-weight-bold">Requisition By </label>
+                                                <input type="text" class="form-control" id="requisitionby"
+                                                    name="requisitionby" value={{ $initial }} readonly>
                                             </div>
                                         </div>
                                         <div class="col-md-4">
@@ -91,14 +59,13 @@
                                                     name="requisitionsubject" required>
                                             </div>
                                         </div>
-                                        <div class="col-md-6">
+                                        {{-- <div class="col-md-6">
                                             <div class="form-group">
                                                 <label class="font-weight-bold">Upload memo </label>
-                                                {{-- <input type="file" name="pdffile" id="pdffile" class="form-control-file" accept="application/pdf"> --}}
                                                 <input type="file" name="pdffile[]" id="pdffile"
                                                     class="form-control-file" accept="application/pdf" multiple>
                                             </div>
-                                        </div>
+                                        </div> --}}
                                     </div>
 
                                     <div class="row">
@@ -110,15 +77,6 @@
                                             </div>
                                         </div>
                                     </div>
-                                    {{-- <div class="row">
-                                        <div class="col-md-12">
-                                            <div class="form-group">
-                                                <label class="font-weight-bold">Upload memo </label>
-                                                <input type="file" name="pdffile" id="pdffile"
-                                                    class="form-control-file" accept="application/pdf">
-                                            </div>
-                                        </div>
-                                    </div> --}}
 
                                 </div>
                             </div>
@@ -136,11 +94,11 @@
                                                 <th>Category <span style="color: red">*</span></th>
                                                 <th>Sub Category <span style="color: red">*</span></th>
                                                 <th>Technical Specification <span style="color: red">*</span></th>
-                                                <th>Division<span style="color: red">*</span></th>
+                                                {{-- <th>Division<span style="color: red">*</span></th> --}}
                                                 <th>Project <span style="color: red">*</span></th>
-                                                <th>Initial</span></th>
-                                                <th>Unit Price(Approx.) <span style="color: red">*</span></th>
+                                                {{-- <th>Initial</span></th> --}}
                                                 <th>Quantity <span style="color: red">*</span></th>
+                                                <th>Unit Price(Approx.)</th>
                                                 <th>Price (With VAT & IT) <span style="color: red">*</span></th>
                                                 <th class="text-center">Action</th>
                                             </tr>
@@ -235,28 +193,15 @@
                     <input type="text" class="form-control" name="techspecification[]" placeholder="Enter techspecification" required>
                 </td>
                 <td>
-                    <select class="form-control" id="divisionid${count_row}" name="divisionid[]" onchange="getDistrictListByDivCode(${count_row})" required>
+                    <select class="form-control" id="projectno${count_row}" name="projectno[]"  required>
                         <option value="">Select One</option>
-                         @foreach ($divisions as $item)
-                         <option value="{{ $item->divisionid }}">{{ $item->divisionname }}</option>
+                         @foreach ($projects as $item)
+                         <option value="{{ $item->projectno }}">{{ $item->projectno }}-{{ $item->projecttitle }}</option>
                          @endforeach
                     </select>
                 </td>
-                <td>
-                    <select class="form-control" id="projectno${count_row}" name="projectno[]" required>
-                    <option value="">Select One</option>
-                    </select>
-                </td>
-                <td>
-                    <select class="form-control" id="empinitial${count_row}" name="empinitial[]"  required>
-                        <option value="">Select One</option>
-                        @foreach ($initial as $item)
-                            <option value="{{ $item->employeeinitial }}">{{ $item->employeeinitial }}</option>
-                        @endforeach
-                    </select>
-                </td>
-                <td><input type="number" class="form-control rate-input" name="rate[]" value="1" min="0" required></td>
                 <td><input type="number" class="form-control quantity-input" name="quantity[]" value="1" min="0" required></td>
+                <td><input type="number" class="form-control rate-input" name="rate[]" value="1" min="0"></td>
                 <td><input type="number" class="form-control price-input" name="price[]" value="1" readonly></td>
                 <td class="text-center">
                     <button type="button" class="btn btn-danger btnDeleteMem"><i class="fa fa-times"></i></button>

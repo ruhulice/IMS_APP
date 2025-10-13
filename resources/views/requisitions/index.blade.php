@@ -133,7 +133,7 @@
                                 <tr>
                                     <th>SL</th>
                                     <th>Req Id</th>
-                                    <th>Category</th>
+                                    <th>Requisition Subject</th>
                                     <th>Subcategory</th>
                                     <th>Technical Specification</th>
                                     <th>Req By</th>
@@ -154,10 +154,10 @@
                                     <tr>
                                         <td>{{ $key + 1 }}</td>
                                         <td>{{ $item->id }}</td>
-                                        <td>{{ $item->categoryname }}</td>
+                                        <td>{{ $item->requisitionsubject }}</td>
                                         <td>{{ $item->subcategoryname }}</td>
                                         <td>{{ $item->techspecification }}</td>
-                                        <td class="text-truncate" style="max-width:20px;">{{ $item->user_name }}</td>
+                                        <td class="text-truncate" style="max-width:20px;">{{ $item->requisitionby }}</td>
                                         <td class="text-truncate" style="max-width:20px;">
                                             {{ date('Y-m-d', strtotime($item->requisitiondate)) }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->status }}</td>

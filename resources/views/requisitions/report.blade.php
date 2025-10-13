@@ -105,7 +105,7 @@
             <p><strong>TO: </strong>Executive Director</p>
             <p><strong>Through:</strong> DED (Operation)</p>
             <p><strong>Through:</strong> Director, {{ $items[0]->divisionname }} Division</p>
-            <p><strong>From:</strong>{{ $items[0]->name }} ({{ $items[0]->user_name }})</p>
+            <p><strong>From:</strong>{{ $items[0]->requisitionby }} ({{ $items[0]->requisitionby }})</p>
             <p><strong>Subject:</strong> {{ $items[0]->requisitionsubject }}</p>
             <p><strong>Date:</strong> {{ \Carbon\Carbon::parse($items[0]->requisitiondate)->format('d M Y') }}</p>
             <br>

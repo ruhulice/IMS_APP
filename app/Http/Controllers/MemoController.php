@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\MemoInfo;
 use App\Models\MemoDetails;
+use App\Models\Requisitions;
 use App\Models\Status;
 use App\Models\Uploaddocuments;
 use Illuminate\Support\Facades\DB;
@@ -63,20 +64,18 @@ class MemoController extends Controller
             ->join('memodetails as reqd', 'reqi.id', '=', 'reqd.memoid')
             ->join('category as c', 'reqd.categoryid', '=', 'c.id')
             ->join('subcategory as sc', 'reqd.subcategoryid', '=', 'sc.id')
-            ->join('users as u', 'reqi.memoby', '=', 'u.id')
-            ->join('division as d', 'reqd.divisionid', '=', 'd.divisionid')
+             ->join('projectinfo as p', 'reqd.projectno', '=', 'p.projectno')
+             ->join('division as d', 'p.divisionid', '=', 'd.divisionid')
             ->join('statuses as s', DB::raw('CAST(reqi.status AS INTEGER)'), '=', 's.id')
             ->select(
                 'reqi.id',
                 'reqi.memoby',
-                'u.name',
-                'u.user_name',
                 'reqi.memodate',
+                'reqd.empinitial',
                 'reqi.status as status_id',
                 's.status as status',
-                'reqi.reqpurpose',
+                'reqi.memobody',
                 'reqd.divisionid',
-                'd.divisionname',
                 'reqd.projectno',
                 'reqd.empinitial',
                 'reqd.categoryid',
@@ -105,139 +104,92 @@ class MemoController extends Controller
 
     public function create()
     {
-        // dd("Create");
-        $category = Category::whereIn('categoryid', ['CM','CP','CS','CE','CA'])->get();
-        $divisions  = Division::all();
-        $initial = Employees::where('employmentstatusid', '=', 1)->orderBy("employeeinitial", "asc")->get();
-        $users = User::all();
-        return view('memo.create', compact('users', 'category', 'divisions', 'initial'));
+        $initial = Auth::user()->user_name;
+        $requisitions = DB::table('requisitions')
+        ->where('status', 5)
+        ->select('id', 'requisitionsubject')
+        ->get();
+
+        return view('memo.create', compact('requisitions', 'initial'));
     }
     public function store(Request $request)
     {
         $userid = Auth::user()->id;
-
         // Validation
         $request->validate([
-            'memodate'   => 'required|date',
-            'reqpurpose'        => 'nullable|string',
-            'divisionid'        => 'required|array',
-            'projectno'         => 'required|array',
-            'categoryid'        => 'required|array',
-            'subcategoryid'     => 'required|array',
-            'techspecification' => 'required|array',
-            'quantity'          => 'required|array',
-            'rate'              => 'required|array',
-            'price'             => 'required|array',
-            'empinitial'        => 'nullable|array',
-            'pdffile'           => 'nullable|mimes:pdf,msg|max:20480',
+            'memodate' => 'required|date',
+            'memoby' => 'required|string',
+            'requisitions' => 'required|array',
+            'requisitions.*' => 'required|array',
+            'requisitions.*.*.id' => 'required',
+            'requisitions.*.*.categoryid' => 'required',
+            'requisitions.*.*.subcategoryid' => 'required',
+            'requisitions.*.*.requisitionby' => 'required',
+            'requisitions.*.*.divisionname' => 'required',
+            'requisitions.*.*.projectno' => 'required',
+            'requisitions.*.*.techspecification' => 'required',
+            'requisitions.*.*.quantity' => 'required|numeric',
+            'requisitions.*.*.rate' => 'required|numeric',
+            'requisitions.*.*.price' => 'required|numeric',
         ]);
-
+        // dd($request);
         try {
             DB::transaction(function () use ($request, $userid) {
 
-                // Insert into master
+                // Insert into master table
                 $requisition = MemoInfo::create([
                     'memodate' => $request->memodate,
-                    'memoby'   => $userid,
-                    'status'          => 1,
-                    'totalamount'     => 0, // will update later
-                    'reqpurpose'      => $request->reqpurpose,
-                    'created_at'      => now(),
+                    'memoby' => $request->memoby,
+                    'status' => 1,
+                    'totalamount' => 0, // will update later
+                    'memobody' => $request->memobody ?? null,
+                    'created_at' => now(),
                 ]);
 
                 $totalAmount = 0;
 
-                // Insert into child table
-                foreach ($request->categoryid as $key => $value) {
-                    $price = $request->price[$key] ?? 0;
-                    $totalAmount += $price;
+                // Loop through requisitions array
+                foreach ($request->requisitions as $group) {
+                    foreach ($group as $item) {
+                        $price = $item['price'] ?? 0;
+                        $totalAmount += $price;
 
-                    MemoDetails::create([
-                        'memoid'     => $requisition->id,
-                        'categoryid'        => $request->categoryid[$key],
-                        'subcategoryid'     => $request->subcategoryid[$key],
-                        'techspecification' => $request->techspecification[$key],
-                        'divisionid'        => $request->divisionid[$key],
-                        'projectno'         => $request->projectno[$key],
-                        'empinitial'        => $request->empinitial[$key] ?? null,
-                        'quantity'          => $request->quantity[$key],
-                        'uom'               => 'Nos.',
-                        'rate'              => $request->rate[$key],
-                        'price'             => $price,
-                        'created_at'        => now(),
-                    ]);
-                }
-
-                // Update total amount in master
-                $requisition->update(['totalamount' => $totalAmount]);
-
-                // Create approval flow
-                $appflow = ApprovalFlow::create([
-                    'documenttypeid'   => 1,
-                    'documentid'       => $requisition->id,
-                    'projectno'        => $request->projectno[0] ?? null,
-                    'submitdate'       => now()->toDateString(),
-                    'statusid'         => 1,
-                    'approvalpathid'   => 1,
-                    'fromauthorid'     => $userid,
-                    'toauthorid'       => 3,
-                    'comments'         => '',
-                    'iscurrentflow'    => true,
-                ]);
-
-                // Handle file upload
-
-                $fileName = null;
-                $filePath = null;
-
-                // Handle file if exists (SINGLE file upload)
-                if ($request->hasFile('pdffile')) {
-                    $file = $request->file('pdffile');
-
-                    if ($file && $file->isValid()) {
-                        // Generate a unique filename
-                        $fileName = time() . '_' . $file->getClientOriginalName();
-
-                        // 1️⃣ Destination path for storage/app/public/csfiles
-                        $storageDestination = storage_path('app/public/csfiles');
-
-                        // Ensure the storage folder exists
-                        if (!File::exists($storageDestination)) {
-                            File::makeDirectory($storageDestination, 0755, true);
-                        }
-
-                        // Move the uploaded file to storage/app/public/csfiles
-                        $file->move($storageDestination, $fileName);
-
-                        // 2️⃣ Copy file to public/storage/csfiles (directly accessible)
-                        $publicDestination = public_path('storage/csfiles');
-
-                        // Ensure the public folder exists
-                        if (!File::exists($publicDestination)) {
-                            File::makeDirectory($publicDestination, 0755, true);
-                        }
-
-                        // Copy file from storage to public
-                        File::copy($storageDestination . '/' . $fileName, $publicDestination . '/' . $fileName);
-
-                        // Save relative path for DB (for generating URL later)
-                        $filePath = 'csfiles/' . $fileName;
-
-                        // Save file info in database
-                        Uploaddocuments::create([
-                            'name'         => $fileName,
-                            'path'         => $filePath,
-                            'documenttype' => 1, // 1=PDF, 2=MSG
-                            'documentid'   => $requisition->id,
-                            'uploadby'     => $userid,
-                            'uploaddate'   => now(),
+                        MemoDetails::create([
+                            'memoid' => $requisition->id,
+                            'requisitionsid' => $item['id'],
+                            'categoryid' => $item['categoryid'],
+                            'subcategoryid' => $item['subcategoryid'],
+                            'techspecification' => $item['techspecification'],
+                            'divisionid' => $item['divisionname'], // Adjust if you store division id instead of name
+                            'projectno' => $item['projectno'],
+                            'empinitial' => $item['requisitionby'] ?? null,
+                            'quantity' => $item['quantity'],
+                            'uom' => 'Nos.',
+                            'rate' => $item['rate'],
+                            'price' => $price,
+                            'created_at' => now(),
                         ]);
-                    } else {
-                        throw new \Exception('Uploaded file is not valid.');
                     }
                 }
 
+                // Update total amount in master table
+                $requisition->update(['totalamount' => $totalAmount]);
 
+                // Create approval flow
+                $firstProjectNo = $request->requisitions[array_key_first($request->requisitions)][0]['projectno'] ?? null;
+
+                ApprovalFlow::create([
+                    'documenttypeid' => 1,
+                    'documentid' => $requisition->id,
+                    'projectno' => $firstProjectNo,
+                    'submitdate' => now()->toDateString(),
+                    'statusid' => 1,
+                    'approvalpathid' => 1,
+                    'fromauthorid' => $userid,
+                    'toauthorid' => 3,
+                    'comments' => '',
+                    'iscurrentflow' => true,
+                ]);
             });
 
             return redirect()->route('admin.memo.index')
@@ -339,97 +291,26 @@ class MemoController extends Controller
 
         return redirect()->route('admin.memo.index')->with(['message' => 'Equipment transfer updated successfully.']);
 
-
-        // return redirect()->back()->with('success', 'Data approved and email sent!');
     }
 
     public function show($id)
     {
         $requisitions = DB::table('memoinfo as reqi')
-             ->join('memodetails as reqd', 'reqi.id', '=', 'reqd.memoid')
-             ->join('category as c', 'reqd.categoryid', '=', 'c.id')
-             ->join('subcategory as sc', 'reqd.subcategoryid', '=', 'sc.id')
-             ->join('users as u', 'reqi.memoby', '=', 'u.id')
-             ->join('division as d', 'reqd.divisionid', '=', 'd.divisionid')
-             ->join('statuses as s', DB::raw('CAST(reqi.status AS INTEGER)'), '=', 's.id')
-             ->select(
-                 'reqi.id',
-                 'reqi.memoby',
-                 'u.name',
-                 'u.user_name',
-                 'reqi.memodate',
-                 'reqi.status as status_id',
-                 's.status as status',
-                 'reqi.reqpurpose',
-                 'reqd.divisionid',
-                 'd.divisionname',
-                 'reqd.projectno',
-                 'reqd.empinitial',
-                 'reqd.categoryid',
-                 'c.categoryname',
-                 'reqd.subcategoryid',
-                 'sc.subcategoryname',
-                 'reqd.techspecification',
-                 'reqd.rate',
-                 'reqd.quantity',
-                 'reqd.uom',
-                 'reqd.price'
-             )->where('reqi.id', $id)->get();
-        //Get attached PDF (if exists)
-        $documents = DB::table('uploaddocuments')
-            ->where('documenttype', 1)
-            ->where('documentid', $id)
-            ->orderByDesc('id')
-            ->get();
-        //dd($pdf);
-
-        return view('memo.show', compact('requisitions', 'documents'));
-    }
-
-
-    public function getCategory()
-    {
-        // //dd($request);
-        $category = Category::whereIn('categoryid', ['CM','CP','CS','CE','CA'])->pluck('categoryname', 'categoryid');
-        return response()->json($category);
-    }
-    public function getSubCategory(Request $request)
-    {
-
-        $subcategory = SubCategory::where('categoryid', $request->categoryId)->pluck('subcategoryname', 'id');
-        return response()->json($subcategory);
-    }
-    public function getProjects(Request $request)
-    {
-        $projects = Project::whereIn('projecttypeid', [2, 4])
-        //->where('expectedenddate', '>=', Carbon::parse('2025-08-11'))
-         ->where('expectedenddate', '>=', Carbon::now()->format('Y-m-d'))
-        ->where('divisionid', $request->division_code)
-        ->pluck('projectno', 'projecttitle');
-        return response()->json($projects);
-
-    }
-
-    public function report($id)
-    {
-        $items = DB::table('memoinfo as reqi')
             ->join('memodetails as reqd', 'reqi.id', '=', 'reqd.memoid')
             ->join('category as c', 'reqd.categoryid', '=', 'c.id')
             ->join('subcategory as sc', 'reqd.subcategoryid', '=', 'sc.id')
-            ->join('users as u', 'reqi.memoby', '=', 'u.id')
-            ->join('division as d', 'reqd.divisionid', '=', 'd.divisionid') // ✅ fixed here
+             ->join('projectinfo as p', 'reqd.projectno', '=', 'p.projectno')
+             ->join('division as d', 'p.divisionid', '=', 'd.divisionid')
             ->join('statuses as s', DB::raw('CAST(reqi.status AS INTEGER)'), '=', 's.id')
             ->select(
                 'reqi.id',
                 'reqi.memoby',
-                'u.name',
-                'u.user_name',
                 'reqi.memodate',
+                'reqd.empinitial',
                 'reqi.status as status_id',
                 's.status as status',
-                'reqi.reqpurpose',
+                'reqi.memobody',
                 'reqd.divisionid',
-                'd.divisionname',
                 'reqd.projectno',
                 'reqd.empinitial',
                 'reqd.categoryid',
@@ -443,6 +324,46 @@ class MemoController extends Controller
                 'reqd.price'
             )->where('reqi.id', $id)->get();
 
+        $documents = DB::table('uploaddocuments')
+            ->where('documenttype', 1)
+            ->where('documentid', $id)
+            ->orderByDesc('id')
+            ->get();
+        //dd($pdf);
+
+        return view('memo.show', compact('requisitions', 'documents'));
+    }
+
+    public function report($id)
+    {
+        $items = DB::table('memoinfo as reqi')
+            ->join('memodetails as reqd', 'reqi.id', '=', 'reqd.memoid')
+            ->join('category as c', 'reqd.categoryid', '=', 'c.id')
+            ->join('subcategory as sc', 'reqd.subcategoryid', '=', 'sc.id')
+             ->join('projectinfo as p', 'reqd.projectno', '=', 'p.projectno')
+             ->join('division as d', 'p.divisionid', '=', 'd.divisionid')
+            ->join('statuses as s', DB::raw('CAST(reqi.status AS INTEGER)'), '=', 's.id')
+            ->select(
+                'reqi.id',
+                'reqi.memoby',
+                'reqi.memodate',
+                'reqd.empinitial',
+                'reqi.status as status_id',
+                's.status as status',
+                'reqi.memobody',
+                'reqd.divisionid',
+                'reqd.projectno',
+                'reqd.empinitial',
+                'reqd.categoryid',
+                'c.categoryname',
+                'reqd.subcategoryid',
+                'sc.subcategoryname',
+                'reqd.techspecification',
+                'reqd.rate',
+                'reqd.quantity',
+                'reqd.uom',
+                'reqd.price'
+            )->where('reqi.id', $id)->get();
         //Approval flow
         $approvalFlows = DB::table('approvalflow as af')
             ->join('users as u', 'af.fromauthorid', '=', 'u.id')
@@ -468,24 +389,43 @@ class MemoController extends Controller
         return view('memo.report', compact('items', 'approvalFlows'));
     }
 
-    public function getTransferList(Request $request)
+    public function getRequisitionDetails($id)
     {
-        dd("List");
-        // $tr_data = (new Transfer())->newQuery();
+        $details = DB::table('requisitions as r')
+          ->join('requisitionsdetail as r2', 'r.id', '=', 'r2.requisitionsid')
+          ->join('subcategory as s', 'r2.subcategoryid', '=', 's.id')
+          ->join('projectinfo as p', 'r2.projectno', '=', 'p.projectno')
+          ->join('division as d', 'p.divisionid', '=', 'd.divisionid')
+          ->select(
+              'r.id',
+              'r.requisitiondate',
+              'r.requisitionby',
+              'r.status',
+              'r.requisitionsubject',
+              'r.requisitionpurpose',
+              'r2.projectno',
+              'p.divisionid',
+              'd.divisionname',
+              'r2.categoryid',
+              'r2.subcategoryid',
+              's.subcategoryname',
+              'r2.techspecification',
+              'r2.quantity',
+              'r2.rate',
+              'r2.price'
+          )
+          ->where('r.status', 5)
+          ->where('r.id', $id)
+          ->get();
 
-        // if ($request->input('equipment_id')) {
-        //     $tr_data->where('equipment_id', $request->input('equipment_id'));
-        // }
-        // if ($request->input('status_id')) {
-        //     $tr_data->where('status_id', $request->input('status_id'));
-        // }
-        // if ($request->input('to_user_id')) {
-        //     $tr_data->where('to_user_id', $request->input('to_user_id'));
-        // }
 
-        // $results = $tr_data->orderBy('id', 'asc')->get();
-        $results = "";
-
-        return view('transfer.filter_data', compact('results'));
+        return response()->json($details);
     }
+    public function getSubCategory(Request $request)
+    {
+
+        $subcategory = SubCategory::where('categoryid', $request->categoryId)->pluck('subcategoryname', 'id');
+        return response()->json($subcategory);
+    }
+
 }

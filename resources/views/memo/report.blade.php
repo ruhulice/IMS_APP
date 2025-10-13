@@ -104,14 +104,14 @@
         <div class="content">
             <p><strong>TO: </strong>Executive Director</p>
             <p><strong>Through:</strong> DED (Operation)</p>
-            <p><strong>Through:</strong> Director, {{ $items[0]->divisionname }} Division</p>
-            <p><strong>From:</strong>{{ $items[0]->name }} ({{ $items[0]->user_name }})</p>
+            <p><strong>Through:</strong> Director, {{ $items[0]->divisionid }} Division</p>
+            <p><strong>From:</strong>{{ $items[0]->empinitial }}</p>
             <p><strong>Subject:</strong> Procuring items under ICT Systems.</p>
             <p><strong>Date:</strong> {{ \Carbon\Carbon::parse($items[0]->memodate)->format('d M Y') }}</p>
             <br>
             <hr>
             <br>
-            <p><strong>Purpose of Memo:</strong> {{ $items[0]->reqpurpose }}</p>
+            <p><strong>Purpose of Memo:</strong> {{ $items[0]->memobody }}</p>
             <br>
         </div>
 
@@ -139,7 +139,7 @@
                         <td>{{ $item->categoryname }}</td>
                         <td>{{ $item->subcategoryname }}</td>
                         <td>{{ $item->techspecification }}</td>
-                        <td>{{ $item->divisionname }}</td>
+                        <td>{{ $item->divisionid }}</td>
                         <td>{{ $item->projectno }}</td>
                         <td>{{ $item->empinitial }}</td>
                         <td>{{ number_format($item->rate, 2) }}</td>
@@ -160,7 +160,7 @@
                     I request your kind approval to procure the above items at a total cost of TK:
                     {{ number_format($totalPrice, 2) }}
                 </strong>(<span id="totalInWords"></span>) <strong> including VAT & IT under
-                    {{ $items[0]->divisionname }} Division from Project-{{ $items[0]->projectno }}.
+                    {{ $items[0]->divisionid }} Division from Project-{{ $items[0]->projectno }}.
                 </strong>
             </p>
             <br>
@@ -172,7 +172,7 @@
                     <div style="min-width: 50px;">
                         <p>{{ $flow->status }} By</p>
                         <br>
-                        <p class="text-center">{{ $flow->name }} ({{ $flow->user_name }})</p>
+                        <p class="text-center">{{ $flow->empinitial }}</p>
                         <p>{{ $flow->submitdate }}</p>
                         <hr>
                         <p class="text-center"><strong>{{ $flow->designation }}</strong></p>

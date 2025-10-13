@@ -83,7 +83,8 @@ Route::group(['middleware' => ['auth','roles'], 'roles' => ['devadmin', 'superad
     Route::post('/delete-doc-file', 'DocumentFileController@delete');
 });
 
-Route::group(['prefix' => 'admin','as' => 'admin.','middleware' => ['auth','roles'], 'roles' => ['devadmin', 'superadmin', 'admin']], function () {
+//Admin SuperAdmin App Access
+Route::group(['prefix' => 'admin','as' => 'admin.','middleware' => ['auth','roles'], 'roles' => ['devadmin', 'superadmin', 'admin','user']], function () {
     Route::resource('users', 'UserController');
     Route::get('/FilteredUserData', 'UserController@FilteredUserData')->name('FilteredUserData');
     Route::get('/UserSwitchUpdate', 'UserController@UserSwitchUpdate')->name('UserSwitchUpdate');
@@ -117,10 +118,30 @@ Route::group(['prefix' => 'admin','as' => 'admin.','middleware' => ['auth','role
     Route::resource('ictbudgets', 'ICTBudgetController');
 
 });
+//User App Access
+// Route::group(['prefix' => 'admin','as' => 'admin.','middleware' => ['auth','roles'], 'roles' => ['user']], function () {
+//     // Route::resource('users', 'UserController');
+//     // //ICT Budget
+//     // Route::resource('ictbudgets', 'ICTBudgetController');
+//     // Requisition
+//     Route::resource('cs', 'CSController');
+//     //Requisition
+//     Route::resource('requisitions', 'RequisitionController');
+//     //Memo
+//     Route::resource('memo', 'MemoController');
+//     //Transfer list
+//     Route::get('/transfer-list', 'TransferController@getTransferList')->name('transfer-list');
+//     // Route::get('requisitions/report/{id}', 'RequisitionController@report')->name('requisitions.report');
+//     Route::put('admin/requisitions/{id}', 'RequisitionController@update')->name('admin.requisitions.update');
+
+
+// });
 //Report
 Route::get('admin/requisitions/report/{id}', 'RequisitionController@report')->name('requisitions.report');
 Route::get('admin/memo/report/{id}', 'MemoController@report')->name('memo.report');
 Route::get('admin/cs/report/{id}', 'CSController@report')->name('cs.report');
+
+
 //Data Transfer
 Route::get('admin/transferprojectinfo', 'DataTransferController@transferprojectinfo');
 Route::get('admin/transferprojectbudget', 'DataTransferController@transferprojectbudget');
@@ -128,12 +149,15 @@ Route::get('admin/transferprojectbudgetdetails', 'DataTransferController@transfe
 Route::get('admin/transferchartofaccount', 'DataTransferController@transferchartofaccount');
 Route::get('admin/transferemployeeinfo', 'DataTransferController@transferemployeeinfo');
 Route::get('admin/transferdesignation', 'DataTransferController@transferdesignation');
+//Data Transfer
+Route::get('/transferdata', 'DataTransferController@transfer');
 
 
-// category and subcategory list dropdown
-Route::get('/bd-district-list', [MemoController::class, 'getProjects']);
-//Route::get('/bd-district-list', [RequisitionController::class, 'getCategory']);
+//  Subcategory list dropdown
 Route::get('/get-equipments-by-subcategory', [MemoController::class, 'getSubCategory']);
+// Route::get('/bd-district-list', [MemoController::class, 'getProjects']);
+// //Route::get('/bd-district-list', [RequisitionController::class, 'getCategory']);
+// Route::get('/get-requisition-details/{id}', [MemoController::class, 'getRequisitionDetails']);
 
 //earlier
 Route::group(['middleware' => ['auth','checkPermission']], function () {
@@ -145,6 +169,3 @@ Route::fallback(function () {
     return redirect('/dashboard')->with(['message' => 'Page does not exist !!!', 'alert-type' => 'error']);
 });
 //end earliar
-
-//Data Transfer
-Route::get('/transferdata', 'DataTransferController@transfer');
