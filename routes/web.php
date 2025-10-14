@@ -155,9 +155,11 @@ Route::get('/transferdata', 'DataTransferController@transfer');
 
 //  Subcategory list dropdown
 Route::get('/get-equipments-by-subcategory', [MemoController::class, 'getSubCategory']);
+Route::get('/get-requisition-details/{id}', [MemoController::class, 'getRequisitionDetails']);
+
 // Route::get('/bd-district-list', [MemoController::class, 'getProjects']);
 // //Route::get('/bd-district-list', [RequisitionController::class, 'getCategory']);
-// Route::get('/get-requisition-details/{id}', [MemoController::class, 'getRequisitionDetails']);
+
 
 //earlier
 Route::group(['middleware' => ['auth','checkPermission']], function () {

@@ -132,19 +132,18 @@
                             <thead class="table-primary text-center">
                                 <tr>
                                     <th>SL</th>
-                                    <th>Req Id</th>
-                                    <th>Requisition Subject</th>
-                                    <th>Subcategory</th>
-                                    <th>Technical Specification</th>
-                                    <th>Req By</th>
-                                    <th>Request Date</th>
-                                    <th>Status</th>
+                                    <th>ReqID</th>
+                                    <th>By</th>
+                                    <th>Requisition Date</th>
                                     <th>Division</th>
                                     <th>Project</th>
-                                    <th>Initial</th>
-                                    <th>Rate(Approx.)</th>
+                                    <th>Requisition Subject</th>
+                                    <th>Status</th>
+                                    <th>Subcategory</th>
+                                    <th>Technical Specification</th>
                                     <th>Quantity</th>
                                     <th>UOM</th>
+                                    <th>Rate(Approx.)</th>
                                     <th>Price(with VAT & IT)</th>
                                     <th>Action</th>
                                 </tr>
@@ -154,19 +153,18 @@
                                     <tr>
                                         <td>{{ $key + 1 }}</td>
                                         <td>{{ $item->id }}</td>
-                                        <td>{{ $item->requisitionsubject }}</td>
-                                        <td>{{ $item->subcategoryname }}</td>
-                                        <td>{{ $item->techspecification }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->requisitionby }}</td>
                                         <td class="text-truncate" style="max-width:20px;">
                                             {{ date('Y-m-d', strtotime($item->requisitiondate)) }}</td>
-                                        <td class="text-truncate" style="max-width:20px;">{{ $item->status }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->divisionname }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->projectno }}</td>
-                                        <td>{{ $item->empinitial }}</td>
-                                        <td>{{ $item->rate }}</td>
+                                        <td>{{ $item->requisitionsubject }}</td>
+                                        <td class="text-truncate" style="max-width:20px;">{{ $item->status }}</td>
+                                        <td>{{ $item->subcategoryname }}</td>
+                                        <td>{{ $item->techspecification }}</td>
                                         <td>{{ $item->quantity }}</td>
                                         <td>{{ $item->uom }}</td>
+                                        <td>{{ $item->rate }}</td>
                                         <td>{{ $item->price }}</td>
                                         <td>
                                             <div class="btn-group">

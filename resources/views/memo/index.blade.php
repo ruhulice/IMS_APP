@@ -133,18 +133,16 @@
                                 <tr>
                                     <th>SL</th>
                                     <th>Req Id</th>
-                                    <th>Category</th>
-                                    <th>Subcategory</th>
-                                    <th>Technical Specification</th>
-                                    <th>Req By</th>
+                                    <th>By</th>
                                     <th>Request Date</th>
-                                    <th>Status</th>
                                     <th>Division</th>
                                     <th>Project</th>
-                                    <th>Initial</th>
-                                    <th>Rate(Approx.)</th>
+                                    <th>Status</th>
+                                    <th>Subcategory</th>
+                                    <th>Technical Specification</th>
                                     <th>Quantity</th>
                                     <th>UOM</th>
+                                    <th>Rate(Approx.)</th>
                                     <th>Price(with VAT & IT)</th>
                                     <th>Action</th>
                                 </tr>
@@ -154,18 +152,16 @@
                                     <tr>
                                         <td>{{ $key + 1 }}</td>
                                         <td>{{ $item->id }}</td>
-                                        <td>{{ $item->categoryname }}</td>
-                                        <td>{{ $item->subcategoryname }}</td>
-                                        <td>{{ $item->techspecification }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->empinitial }}</td>
                                         <td class="text-truncate" style="max-width:20px;">
                                             {{ date('Y-m-d', strtotime($item->memodate)) }}</td>
-                                        <td class="text-truncate" style="max-width:20px;">{{ $item->status }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->divisionid }}</td>
                                         <td class="text-truncate" style="max-width:20px;">{{ $item->projectno }}</td>
-                                        <td>{{ $item->empinitial }}</td>
-                                        <td>{{ $item->rate }}</td>
+                                        <td class="text-truncate" style="max-width:20px;">{{ $item->status }}</td>
+                                        <td>{{ $item->subcategoryname }}</td>
+                                        <td>{{ $item->techspecification }}</td>
                                         <td>{{ $item->quantity }}</td>
+                                        <td>{{ $item->rate }}</td>
                                         <td>{{ $item->uom }}</td>
                                         <td>{{ $item->price }}</td>
                                         <td>

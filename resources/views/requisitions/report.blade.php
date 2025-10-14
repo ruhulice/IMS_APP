@@ -119,14 +119,12 @@
             <thead>
                 <tr>
                     <th>#</th>
+                    <th>Project</th>
                     <th>Category</th>
                     <th>Sub Category</th>
                     <th>Technical Specification</th>
-                    <th>Division</th>
-                    <th>Project</th>
-                    <th>Initial</th>
-                    <th>Unit Price(Approx.)</th>
                     <th>Quantity</th>
+                    <th>Unit Price(Approx.)</th>
                     <th>Price (incl. VAT & IT)</th>
                 </tr>
             </thead>
@@ -136,19 +134,17 @@
                     @php $totalPrice += $item->price; @endphp
                     <tr>
                         <td>{{ $key + 1 }}</td>
+                        <td>{{ $item->projectno }}</td>
                         <td>{{ $item->categoryname }}</td>
                         <td>{{ $item->subcategoryname }}</td>
                         <td>{{ $item->techspecification }}</td>
-                        <td>{{ $item->divisionname }}</td>
-                        <td>{{ $item->projectno }}</td>
-                        <td>{{ $item->empinitial }}</td>
-                        <td>{{ number_format($item->rate, 2) }}</td>
                         <td>{{ $item->quantity }}</td>
+                        <td>{{ number_format($item->rate, 2) }}</td>
                         <td>{{ number_format($item->price, 2) }}</td>
                     </tr>
                 @endforeach
                 <tr class="total-row">
-                    <td colspan="9" style="text-align: right;">Total Amount (BDT):</td>
+                    <td colspan="7" style="text-align: right;">Total Amount (BDT):</td>
                     <td>{{ number_format($totalPrice, 2) }}</td>
                 </tr>
             </tbody>
@@ -160,11 +156,11 @@
                     I request your kind approval to procure the above items at a total cost of TK:
                     {{ number_format($totalPrice, 2) }}
                 </strong>(<span id="totalInWords"></span>) <strong> including VAT & IT under
-                    {{ $items[0]->divisionname }} Division from Project-{{ $items[0]->projectno }}.
+                    {{ $items[0]->divisionname }} Division.
                 </strong>
             </p>
             <br>
-            <p>Recommended by the procurement committee:</p>
+            <p>Recommended by the approval committee:</p>
         </div>
         <div class="content" style="margin-top: 30px;">
             <div class="approval-flow-list" style="display: flex; gap: 20px; margin-top: 30px;">

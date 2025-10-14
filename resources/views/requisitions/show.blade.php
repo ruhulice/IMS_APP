@@ -21,18 +21,19 @@
         <!-- Requisition Info -->
         <div class="content mb-3">
             <div class="row">
-                <div class="col-md-4"><strong>Memo No:</strong> {{ $requisitions[0]->id }}</div>
-                <div class="col-md-4"><strong>Date:</strong>
+                <div class="col-md-3"><strong>Requisition No:</strong> {{ $requisitions[0]->id }}</div>
+                <div class="col-md-3"><strong>Date:</strong>
                     {{ \Carbon\Carbon::parse($requisitions[0]->requisitiondate)->format('d M Y') }}
                 </div>
-                <div class="col-md-4"><strong>Created By:</strong> {{ $requisitions[0]->requisitionby }}</div>
+                <div class="col-md-3"><strong>Requested By:</strong> {{ $requisitions[0]->requisitionby }}</div>
+                <div class="col-md-3"><strong>Division:</strong> {{ $requisitions[0]->divisionname }}</div>
             </div>
             {{-- <div class="row mt-2">
                 <div class="col-md-4"><strong>Division:</strong> {{ $requisitions[0]->divisionname }}</div>
                 <div class="col-md-4"><strong>Project No:</strong> {{ $requisitions[0]->projectno }}</div>
             </div> --}}
             <hr>
-            <p><strong>Purpose of Requisition:</strong> {{ $requisitions[0]->requisitionpurpose }}</p>
+            <p><strong>Purpose of Requisition : </strong> {{ $requisitions[0]->requisitionpurpose }}</p>
         </div>
 
         <!-- Requisition Table -->
@@ -42,15 +43,13 @@
                     <thead class="table-primary text-center">
                         <tr>
                             <th>#</th>
+                            <th>Project</th>
                             <th>Category</th>
                             <th>Subcategory</th>
                             <th>Technical Specification</th>
-                            <th>Division</th>
-                            <th>Project</th>
-                            <th>Initial</th>
-                            <th>Rate(Approx.)</th>
                             <th>Quantity</th>
                             <th>UoM</th>
+                            <th>Rate(Approx.)</th>
                             <th>Price(with VAT & IT)</th>
                         </tr>
                     </thead>
@@ -60,20 +59,18 @@
                             @php $totalPrice += $req->price; @endphp
                             <tr>
                                 <td>{{ $index + 1 }}</td>
+                                <td>{{ $req->projectno }}</td>
                                 <td>{{ $req->categoryname }}</td>
                                 <td>{{ $req->subcategoryname }}</td>
                                 <td>{{ $req->techspecification }}</td>
-                                <td>{{ $req->divisionname }}</td>
-                                <td>{{ $req->projectno }}</td>
-                                <td>{{ $req->empinitial }}</td>
-                                <td class="text-right">{{ number_format($req->rate, 2) }}</td>
                                 <td class="text-center">{{ $req->quantity }}</td>
                                 <td class="text-center">{{ $req->uom }}</td>
+                                <td class="text-right">{{ number_format($req->rate, 2) }}</td>
                                 <td class="text-right">{{ number_format($req->price, 2) }}</td>
                             </tr>
                         @endforeach
                         <tr class="table-secondary">
-                            <td colspan="10" class="text-end"><strong>Total Amount (BDT):</strong></td>
+                            <td colspan="8" class="text-end"><strong>Total Amount (BDT):</strong></td>
                             <td class="text-right"><strong>{{ number_format($totalPrice, 2) }}</strong></td>
                         </tr>
                     </tbody>
@@ -82,7 +79,7 @@
         </div>
 
         <!-- Attached Documents Section -->
-        @forelse ($documents ?? [] as $doc)
+        {{-- @forelse ($documents ?? [] as $doc)
             <div class="content mt-3 border p-2 rounded">
                 <div class="d-flex align-items-center mb-2">
                     <p class="mb-0 mr-3">
@@ -116,44 +113,6 @@
             <div class="alert alert-warning mt-4">
                 <i class="fa fa-info-circle"></i> No attachments found for this requisition.
             </div>
-        @endforelse
-
-        {{-- @forelse ($documents ?? [] as $doc)
-            @if (file_exists(public_path('storage/' . $doc->path)))
-                <div class="content mt-3 border p-2 rounded">
-                    <div class="d-flex align-items-center mb-2">
-                        <p class="mb-0 mr-3">
-                            Attached {{ $doc->documenttype == 1 ? 'PDF' : 'MSG' }}:
-                        </p>
-
-                        @if ($doc->documenttype == 1)
-                            <!-- PDF toggle button -->
-                            <button class="btn btn-outline-primary mr-3 togglePdf" data-target="pdf-{{ $doc->id }}">
-                                View / Download
-                            </button>
-                            <a href="{{ asset('storage/' . $doc->path) }}" class="btn btn-secondary" target="_blank">
-                                Download PDF
-                            </a>
-                        @else
-                            <!-- MSG file download -->
-                            <a href="{{ asset('storage/' . $doc->path) }}" class="btn btn-secondary" download>
-                                Download MSG
-                            </a>
-                        @endif
-                    </div>
-
-                    @if ($doc->documenttype == 1)
-                        <div class="mt-2 pdfContainer" id="pdf-{{ $doc->id }}" style="display: none;">
-                            <embed src="{{ asset('storage/' . $doc->path) }}" type="application/pdf" width="100%"
-                                height="600px" />
-                        </div>
-                    @endif
-                </div>
-            @endif
-        @empty
-            <div class="alert alert-warning mt-4">
-                <i class="fa fa-info-circle"></i> No attachments found for this requisition.
-            </div>
         @endforelse --}}
 
         <!-- Approval Summary -->
@@ -162,8 +121,8 @@
                 <strong>I request your kind approval to procure the above items at a total cost of TK:
                     {{ number_format($totalPrice, 2) }}</strong>
                 (<span id="totalInWords"></span>)
-                <strong>including VAT & IT under {{ $requisitions[0]->divisionname }} Division from
-                    Project-{{ $requisitions[0]->projectno }}.</strong>
+                <strong>including VAT & IT under {{ $requisitions[0]->divisionname }} Division .</strong>
+                {{-- from Project-{{ $requisitions[0]->projectno }} --}}
             </p>
         </div>
 

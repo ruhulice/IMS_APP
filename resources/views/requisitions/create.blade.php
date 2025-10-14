@@ -27,8 +27,8 @@
                         <div class="block-header block-header-default">
                             <h2 class="block-title">Requisition Creation</h2>
                             <div class="block-options">
-                                <a class="btn btn-danger" href="{{ route('admin.requisitions.index') }}">Back</a>
                                 <button type="submit" class="btn btn-success">Submit</button>
+                                <a class="btn btn-danger" href="{{ route('admin.requisitions.index') }}">Back</a>
                             </div>
                         </div>
 
