@@ -179,7 +179,7 @@ class MemoController extends Controller
                 $firstProjectNo = $request->requisitions[array_key_first($request->requisitions)][0]['projectno'] ?? null;
 
                 ApprovalFlow::create([
-                    'documenttypeid' => 1,
+                    'documenttypeid' => 2,  //for memo
                     'documentid' => $requisition->id,
                     'projectno' => $firstProjectNo,
                     'submitdate' => now()->toDateString(),

@@ -162,12 +162,12 @@ Route::get('/get-requisition-details/{id}', [MemoController::class, 'getRequisit
 
 
 //earlier
-Route::group(['middleware' => ['auth','checkPermission']], function () {
-    //    Route::get('/test/abc', 'PermissionController@test');
+// Route::group(['middleware' => ['auth','checkPermission']], function () {
+//     //    Route::get('/test/abc', 'PermissionController@test');
 
-});
+// });
 
 Route::fallback(function () {
     return redirect('/dashboard')->with(['message' => 'Page does not exist !!!', 'alert-type' => 'error']);
 });
-//end earliar
+//end

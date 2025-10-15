@@ -175,14 +175,14 @@ class RequisitionController extends Controller
 
                 // Create approval flow
                 $appflow = ApprovalFlow::create([
-                    'documenttypeid'   => 1,
+                    'documenttypeid'   => 1,  // for requisition
                     'documentid'       => $requisition->id,
                     'projectno'        => $request->projectno[0] ?? null,
                     'submitdate'       => now()->toDateString(),
                     'statusid'         => 1,
                     'approvalpathid'   => 1,
                     'fromauthorid'     => $userid,
-                    'toauthorid'       => 3,
+                    'toauthorid'       => 4,
                     'comments'         => '',
                     'iscurrentflow'    => true,
                 ]);
@@ -197,6 +197,99 @@ class RequisitionController extends Controller
             return back()->with('error', 'Failed to save requisition: ' . $e->getMessage());
         }
     }
+    public function update(Request $request, $id)
+    {
+        dd($id);
+        // dd($request->approver_comment);
+        $requisition = Requisitions::where('id', $id)->first();
+        $approvalflow = ApprovalFlow::where('documentid', $id) ->where('documenttypeid', 1)
+                        ->where('iscurrentflow', true)->first();
+        //dd($approvalflow);
+        $user = Auth::user();
+        //dd($user);
+        // Determine the next approver and status
+        $toauthorid = $user->id;
+        $statusid = 1;
+        $appverpathid = 1;
+        $reqemail = DB::table('users as u')
+            ->join('approvalflow as af', 'u.id', '=', 'af.fromauthorid')
+            ->where('u.id', $approvalflow->fromauthorid)
+            ->where('af.approvalpathid', 1)
+            ->value('u.email');
+        // dd($reqemail);
+        $manageremail = DB::table('users as u')
+            ->join('approvalflow as af', 'u.id', '=', 'af.toauthorid')
+            ->where('u.id', $approvalflow->toauthorid)
+            ->where('af.approvalpathid', 1)
+            ->value('u.email');
+        //dd($manageremail);
+
+        if ($requisition->status == 1 && $approvalflow->toauthorid = $user->id) {
+            // dd($toemail);
+            $toauthorid = 3;
+            $statusid = 2;
+            $appverpathid = 2;
+            // $toemail = null;
+            $toemail = User::where('id', $toauthorid)->value('email');
+        } elseif ($requisition->status == 2 && $approvalflow->toauthorid = $user->id) {
+            // dump($user->user_name);
+            $toemail = User::where('id', $approvalflow->toauthorid)->value('email');
+            $toauthorid = 6;
+            $statusid = 3;
+            $appverpathid = 3;
+            $toemail = User::where('id', $toauthorid)->value('email');
+        } elseif ($requisition->status == 3 && $approvalflow->toauthorid = $user->id) {
+            // dump($user->user_name);
+            $toauthorid = 6;
+            $statusid = 4;
+            $appverpathid = 4;
+            $toemail = User::where('id', $toauthorid)->value('email');
+        } elseif ($requisition->status == 4 && $approvalflow->toauthorid = $user->id) {
+            // dump($user->user_name);
+            $toauthorid = 5;
+            $statusid = 5;
+            $appverpathid = 5;
+            $toemail = User::where('id', $toauthorid)->value('email');
+        }
+        // Update MemoInfo
+        $requisition->status =  $statusid ;
+        $requisition->save();
+        //Update Approval Flow
+        $approvalflow->iscurrentflow = false;
+        $approvalflow->save();
+
+        $appflow = new ApprovalFlow();
+        $appflow->documenttypeid = 1;
+        $appflow->documentid = $requisition->id;
+        $appflow->projectno = $requisition->projectno;
+        $appflow->submitdate = Carbon::now()->toDateString();
+        $appflow->statusid = $statusid;
+        $appflow->approvalpathid =  $appverpathid;
+        $appflow->fromauthorid = Auth::user()->id;
+        $appflow->toauthorid = $toauthorid;
+        $appflow->approvedate = Carbon::now();
+        $appflow->comments = $request->approver_comment;
+        $appflow->iscurrentflow = true;
+        $appflow->save();
+        // Prepare email details
+        // Prepare email details
+        $details = [
+            'title' => 'Requisition approval Pending',
+            //'body'  => 'Hello, your request #' . $id . ' was approved successfully.'
+            'body'  => 'You have a pending request http://10.0.7.200:2021/admin/requisitions/'.$id . ' for approval'
+        ];
+
+        // Send plain text email
+        Mail::raw($details['body'], function ($message) use ($toemail, $reqemail, $manageremail) {
+            $message->to($toemail)
+                    ->cc([$reqemail,$manageremail, 'ruh@iwmbd.org'])
+                    ->subject('Approval Notification');
+        });
+
+        return redirect()->route('admin.requisitions.index')->with(['message' => 'Equipment transfer updated successfully.']);
+
+    }
+
     public function show($id)
     {
 
