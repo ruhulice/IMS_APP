@@ -185,8 +185,8 @@ class MemoController extends Controller
                     'submitdate' => now()->toDateString(),
                     'statusid' => 1,
                     'approvalpathid' => 1,
-                    'fromauthorid' => $userid,
-                    'toauthorid' => 3,
+                    'fromauthor' => $userid,
+                    'toauthor' => 3,
                     'comments' => '',
                     'iscurrentflow' => true,
                 ]);
@@ -211,48 +211,48 @@ class MemoController extends Controller
         $user = Auth::user();
         //dd($user);
         // Determine the next approver and status
-        $toauthorid = $user->id;
+        $toauthor = $user->id;
         $statusid = 1;
         $appverpathid = 1;
         $reqemail = DB::table('users as u')
-            ->join('approvalflow as af', 'u.id', '=', 'af.fromauthorid')
-            ->where('u.id', $approvalflow->fromauthorid)
+            ->join('approvalflow as af', 'u.id', '=', 'af.fromauthor')
+            ->where('u.id', $approvalflow->fromauthor)
             ->where('af.approvalpathid', 1)
             ->value('u.email');
         // dd($reqemail);
         $manageremail = DB::table('users as u')
-            ->join('approvalflow as af', 'u.id', '=', 'af.toauthorid')
-            ->where('u.id', $approvalflow->toauthorid)
+            ->join('approvalflow as af', 'u.id', '=', 'af.toauthor')
+            ->where('u.id', $approvalflow->toauthor)
             ->where('af.approvalpathid', 1)
             ->value('u.email');
         //dd($manageremail);
 
-        if ($requisition->status == 1 && $approvalflow->toauthorid = $user->id) {
+        if ($requisition->status == 1 && $approvalflow->toauthor = $user->id) {
             // dd($toemail);
-            $toauthorid = 3;
+            $toauthor = 3;
             $statusid = 2;
             $appverpathid = 2;
             // $toemail = null;
-            $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($requisition->status == 2 && $approvalflow->toauthorid = $user->id) {
+            $toemail = User::where('id', $toauthor)->value('email');
+        } elseif ($requisition->status == 2 && $approvalflow->toauthor = $user->id) {
             // dump($user->user_name);
-            $toemail = User::where('id', $approvalflow->toauthorid)->value('email');
-            $toauthorid = 6;
+            $toemail = User::where('id', $approvalflow->toauthor)->value('email');
+            $toauthor = 6;
             $statusid = 3;
             $appverpathid = 3;
-            $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($requisition->status == 3 && $approvalflow->toauthorid = $user->id) {
+            $toemail = User::where('id', $toauthor)->value('email');
+        } elseif ($requisition->status == 3 && $approvalflow->toauthor = $user->id) {
             // dump($user->user_name);
-            $toauthorid = 6;
+            $toauthor = 6;
             $statusid = 4;
             $appverpathid = 4;
-            $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($requisition->status == 4 && $approvalflow->toauthorid = $user->id) {
+            $toemail = User::where('id', $toauthor)->value('email');
+        } elseif ($requisition->status == 4 && $approvalflow->toauthor = $user->id) {
             // dump($user->user_name);
-            $toauthorid = 5;
+            $toauthor = 5;
             $statusid = 5;
             $appverpathid = 5;
-            $toemail = User::where('id', $toauthorid)->value('email');
+            $toemail = User::where('id', $toauthor)->value('email');
         }
         // Update MemoInfo
         $requisition->status =  $statusid ;
@@ -268,8 +268,8 @@ class MemoController extends Controller
         $appflow->submitdate = Carbon::now()->toDateString();
         $appflow->statusid = $statusid;
         $appflow->approvalpathid =  $appverpathid;
-        $appflow->fromauthorid = Auth::user()->id;
-        $appflow->toauthorid = $toauthorid;
+        $appflow->fromauthor = Auth::user()->id;
+        $appflow->toauthor = $toauthor;
         $appflow->approvedate = Carbon::now();
         $appflow->comments = $request->approver_comment;
         $appflow->iscurrentflow = true;
@@ -366,11 +366,11 @@ class MemoController extends Controller
             )->where('reqi.id', $id)->get();
         //Approval flow
         $approvalFlows = DB::table('approvalflow as af')
-            ->join('users as u', 'af.fromauthorid', '=', 'u.id')
+            ->join('users as u', 'af.fromauthor', '=', 'u.user_name')
             ->join('statuses as s', 'af.statusid', '=', 's.id')
             ->select(
                 'af.id',
-                'af.fromauthorid',
+                'af.fromauthor',
                 'u.user_name',
                 'u.name',
                 'u.designation',

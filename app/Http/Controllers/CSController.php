@@ -279,8 +279,8 @@ class CSController extends Controller
                 $appflow->submitdate = Carbon::now()->toDateString();
                 $appflow->statusid = 1;
                 $appflow->approvalpathid = 1;
-                $appflow->fromauthorid =  $userid;
-                $appflow->toauthorid = 4;
+                $appflow->fromauthor =  $userid;
+                $appflow->toauthor = 4;
                 $appflow->comments = "";
                 $appflow->iscurrentflow = true;
 
@@ -364,65 +364,65 @@ class CSController extends Controller
         $user = Auth::user();
         //dd($csinfo);
         // Determine the next approver and status
-        $toauthorid = $user->id;
+        $toauthor = $user->id;
         $statusid = 1;
         $appverpathid = 1;
         $reqemail = DB::table('users as u')
-            ->join('approvalflow as af', 'u.id', '=', 'af.fromauthorid')
-            ->where('u.id', $approvalflow->fromauthorid)
+            ->join('approvalflow as af', 'u.id', '=', 'af.fromauthor')
+            ->where('u.id', $approvalflow->fromauthor)
             ->where('af.approvalpathid', 1)
             ->value('u.email');
         // dd($reqemail);
         $manageremail = DB::table('users as u')
-            ->join('approvalflow as af', 'u.id', '=', 'af.toauthorid')
-            ->where('u.id', $approvalflow->toauthorid)
+            ->join('approvalflow as af', 'u.id', '=', 'af.toauthor')
+            ->where('u.id', $approvalflow->toauthor)
             ->where('af.approvalpathid', 1)
             ->value('u.email');
         //dd($manageremail);
-        // dd($approvalflow->toauthorid."a--u".$user->id);
+        // dd($approvalflow->toauthor."a--u".$user->id);
 
-        if ($csinfo->status == 1 &&  $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
-            //  dd($approvalflow->toauthorid);
-            $toauthorid = 8;
+        if ($csinfo->status == 1 &&  $approvalflow->iscurrentflow = true && $approvalflow->toauthor = $user->id) {
+            //  dd($approvalflow->toauthor);
+            $toauthor = 8;
             $statusid = 2;
             $appverpathid = 2;
             // $toemail = null;
-            $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($csinfo->status == 2 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
+            $toemail = User::where('id', $toauthor)->value('email');
+        } elseif ($csinfo->status == 2 && $approvalflow->iscurrentflow = true && $approvalflow->toauthor = $user->id) {
             // dump($user->user_name);
-            $toemail = User::where('id', $approvalflow->toauthorid)->value('email');
-            $toauthorid = 9;
+            $toemail = User::where('id', $approvalflow->toauthor)->value('email');
+            $toauthor = 9;
             $statusid = 2;
             $appverpathid = 3;
-            $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($csinfo->status == 2 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
+            $toemail = User::where('id', $toauthor)->value('email');
+        } elseif ($csinfo->status == 2 && $approvalflow->iscurrentflow = true && $approvalflow->toauthor = $user->id) {
             // dump($user->user_name);
-            $toauthorid = 11;
+            $toauthor = 11;
             $statusid = 3;
             $appverpathid = 4;
-            $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($csinfo->status == 3 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
+            $toemail = User::where('id', $toauthor)->value('email');
+        } elseif ($csinfo->status == 3 && $approvalflow->iscurrentflow = true && $approvalflow->toauthor = $user->id) {
             // dump($user->user_name);
-            $toauthorid = 3;
+            $toauthor = 3;
             $statusid = 3;
             $appverpathid = 5;
-            $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($csinfo->status == 3 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
+            $toemail = User::where('id', $toauthor)->value('email');
+        } elseif ($csinfo->status == 3 && $approvalflow->iscurrentflow = true && $approvalflow->toauthor = $user->id) {
             // dump($user->user_name);
-            $toauthorid = 6;
+            $toauthor = 6;
             $statusid = 4;
             $appverpathid = 5;
-            $toemail = User::where('id', $toauthorid)->value('email');
-        } elseif ($csinfo->status == 4 && $approvalflow->iscurrentflow = true && $approvalflow->toauthorid = $user->id) {
+            $toemail = User::where('id', $toauthor)->value('email');
+        } elseif ($csinfo->status == 4 && $approvalflow->iscurrentflow = true && $approvalflow->toauthor = $user->id) {
             // dump($user->user_name);
-            $toauthorid = 5;
+            $toauthor = 5;
             $statusid = 5;
             $appverpathid = 5;
-            $toemail = User::where('id', $toauthorid)->value('email');
+            $toemail = User::where('id', $toauthor)->value('email');
         }
         // Update MemoInfo
         $csinfo->status =  $statusid ;
-        $csinfo->nextapproverid = $toauthorid;
+        $csinfo->nextapproverid = $toauthor;
         $csinfo->save();
         //Update Approval Flow
         $approvalflow->iscurrentflow = false;
@@ -435,8 +435,8 @@ class CSController extends Controller
         $appflow->submitdate = Carbon::now()->toDateString();
         $appflow->statusid = $statusid;
         $appflow->approvalpathid =  $appverpathid;
-        $appflow->fromauthorid = Auth::user()->id;
-        $appflow->toauthorid = $toauthorid;
+        $appflow->fromauthor = Auth::user()->id;
+        $appflow->toauthor = $toauthor;
         $appflow->approvedate = Carbon::now();
         $appflow->comments = $request->approver_comment;
         $appflow->iscurrentflow = true;
@@ -513,48 +513,14 @@ class CSController extends Controller
 
         $vendordata = $csdata->where('vendorid', $mincsdata->vendorid)->values();
 
-        // $items = DB::table('csinfo as c')
-        // ->join('csdetails as cd', 'c.id', '=', 'cd.csid')
-        // ->join('category as c2', 'cd.categoryid', '=', 'c2.id')
-        // ->join('subcategory as s', 'cd.subcategoryid', '=', 's.id')
-        // ->join('division as d', 'cd.divisionid', '=', 'd.divisionid')
-        // ->join('users as u', 'c.csby', '=', 'u.id')
-        // ->join('vendor as v', 'cd.vendorid', '=', 'v.id')
-        // ->join('statuses as s2', 'c.status', '=', 's2.id')
-        // ->where('c.id', $id)
-        // ->select(
-        //     'c.id',
-        //     'u.user_name',
-        //     'u.name',
-        //     'c.csdate',
-        //     's2.status',
-        //     'd.divisionname',
-        //     'cd.projectno',
-        //     'c.reqpurpose',
-        //     'c2.categoryname',
-        //     's.subcategoryname',
-        //     'v.vendorname',
-        //     'cd.techspecification',
-        //     'cd.unitprice',
-        //     'cd.quantity',
-        //     'cd.totalprice',
-        //     'c.reqpurpose',
-        //     'cd.filename',
-        //     'cd.filepath',
-        //     'cd.documenttype',
-        //     'cd.documentid',
-        //     'cd.uploadby'
-        // )
-        // ->get();
-
 
         //Approval flow
         $approvalFlows = DB::table('approvalflow as af')
-            ->join('users as u', 'af.fromauthorid', '=', 'u.id')
+            ->join('users as u', 'af.fromauthor', '=', 'u.user_name')
             ->join('statuses as s', 'af.statusid', '=', 's.id')
             ->select(
                 'af.id',
-                'af.fromauthorid',
+                'af.fromauthor',
                 'u.user_name',
                 'u.name',
                 'u.designation',
