@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\MailNotification;
 use App\Models\ApprovalFlow;
+use App\Models\ApprovalRole;
 use App\Models\Category;
 use App\Models\Condition;
 use App\Models\Division;
@@ -37,25 +38,35 @@ class MemoController extends Controller
 
     public function index()
     {
-        $users = User::all();
-        $category = Category::whereIn('categoryid', ['CM','CP','CS','CE','CA'])->get();
-        $statues = Status::all();
-        $Loginuser = Auth::user();
 
+        // $category = Category::whereIn('categoryid', ['CM','CP','CS','CE','CA'])->get();
+        // $statues = Status::all();
+        $initial = Auth::user()->user_name;
+        // dd($initial);
+        $approvalRole = ApprovalRole::where('initial', $initial)->first();
+
+        //dd($approvalRole);
         $statusid = 1;
         $statusidList = []; // for RUH
 
-        // Determine status filter based on user
-        if ($Loginuser->user_name === "MMM") {
-            $statusid = 1;
-        } elseif ($Loginuser->user_name === "ALD") {
-            // $statusid = 2;
-            $statusidList = [1, 2, 3, 4, 5];
-        } elseif ($Loginuser->user_name === "MAI") {
-            $statusid = 3;
-        } elseif ($Loginuser->user_name === "SMR") {
-            $statusid = 4;
-        } elseif ($Loginuser->user_name === "RUH") {
+        //dd($approvalRole->rolename."Director".$approvalRole->division);
+        if ($approvalRole->rolename == "System Manager") {
+            $statusidList = [1];
+
+        } elseif ($approvalRole->rolename == "Director" && $approvalRole->division == "ICT") {
+            $statusidList = [2, 7];
+
+        } elseif ($approvalRole->rolename == "Director") {
+            $statusidList = [2];
+
+        } elseif ($approvalRole->rolename == "DED(Opn)" || $approvalRole->rolename == "DED(P&D)") {
+            $statusidList = [3];
+
+        } elseif ($approvalRole->rolename == "ED") {
+            $statusidList = [4];
+
+        } elseif ($approvalRole->rolename == "Admin") {
+            //dd("OK");
             $statusidList = [1, 2, 3, 4, 5];
         }
 
@@ -87,9 +98,9 @@ class MemoController extends Controller
                 'reqd.quantity',
                 'reqd.uom',
                 'reqd.price'
-            );
+            )->orderBy('reqi.id', 'desc');
 
-        // Apply status filter
+        // // Apply status filter
         if (!empty($statusidList)) {
             $query->whereIn('reqi.status', $statusidList);
         } else {
@@ -98,7 +109,7 @@ class MemoController extends Controller
 
         $requisitions = $query->orderBy('reqi.id', 'desc')->get();
 
-        return view('memo.index', compact('users', 'category', 'requisitions', 'statues'));
+        return view('memo.index', compact('requisitions'));
     }
 
 
@@ -114,7 +125,7 @@ class MemoController extends Controller
     }
     public function store(Request $request)
     {
-        $userid = Auth::user()->id;
+        $user = Auth::user()->user_name;
         // Validation
         $request->validate([
             'memodate' => 'required|date',
@@ -134,7 +145,7 @@ class MemoController extends Controller
         ]);
         // dd($request);
         try {
-            DB::transaction(function () use ($request, $userid) {
+            DB::transaction(function () use ($request, $user) {
 
                 // Insert into master table
                 $requisition = MemoInfo::create([
@@ -185,8 +196,8 @@ class MemoController extends Controller
                     'submitdate' => now()->toDateString(),
                     'statusid' => 1,
                     'approvalpathid' => 1,
-                    'fromauthor' => $userid,
-                    'toauthor' => 3,
+                    'fromauthor' => $user,
+                    'toauthor' => "MMM",
                     'comments' => '',
                     'iscurrentflow' => true,
                 ]);
@@ -203,72 +214,85 @@ class MemoController extends Controller
 
     public function update(Request $request, $id)
     {
+        $user = Auth::user()->user_name;
         // dd($request->approver_comment);
-        $requisition = MemoInfo::where('id', $id)->first();
-        $approvalflow = ApprovalFlow::where('documentid', $id) ->where('documenttypeid', 1)
+        $memo = MemoInfo::where('id', $id)->first();
+        $approvalflow = ApprovalFlow::where('documentid', $id) ->where('documenttypeid', 2)
                         ->where('iscurrentflow', true)->first();
-        //dd($approvalflow);
-        $user = Auth::user();
-        //dd($user);
+        $requestby = $memo->requisitionby;
+        //System Manager
+        $systemManager = ApprovalRole::where('rolename', 'System Manager')->value('initial');
+        // user Director
+        // $userDirector = DB::table('employmentinfo as e')
+        //     ->join('approvalrole as a', 'e.divisionid', '=', 'a.divisionid')->where('a.head', 1)
+        //     ->where('e.employeeinitial', $requestby)->value('a.initial as director');
+        //ICT Director
+        $ictDirector = ApprovalRole::where('head', 1)->where('division', 'ICT')->value('initial');
+        // DED
+        $ded = ApprovalRole::where('head', 1)->where('division', 'DED(Opn)')->value('initial');
+        // ED
+        $ED = ApprovalRole::where('head', 1)->where('division', 'ED')->value('initial');
         // Determine the next approver and status
-        $toauthor = $user->id;
         $statusid = 1;
         $appverpathid = 1;
-        $reqemail = DB::table('users as u')
-            ->join('approvalflow as af', 'u.id', '=', 'af.fromauthor')
-            ->where('u.id', $approvalflow->fromauthor)
-            ->where('af.approvalpathid', 1)
-            ->value('u.email');
-        // dd($reqemail);
-        $manageremail = DB::table('users as u')
-            ->join('approvalflow as af', 'u.id', '=', 'af.toauthor')
-            ->where('u.id', $approvalflow->toauthor)
-            ->where('af.approvalpathid', 1)
-            ->value('u.email');
-        //dd($manageremail);
+        $toauthor = "";
 
-        if ($requisition->status == 1 && $approvalflow->toauthor = $user->id) {
-            // dd($toemail);
-            $toauthor = 3;
+        //dd($systemManager);
+        //dd($userDirector);
+        // dd($ictDirector);
+
+        if ($memo->status == 1 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) {  // System Manager
+            // dd($user."SYsyer");
+            $toauthor = $ictDirector;
             $statusid = 2;
             $appverpathid = 2;
-            // $toemail = null;
-            $toemail = User::where('id', $toauthor)->value('email');
-        } elseif ($requisition->status == 2 && $approvalflow->toauthor = $user->id) {
+            $toemail = User::where('user_name', $ictDirector)->value('email');
+        } elseif ($memo->status == 2 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) {   // ICT Director
             // dump($user->user_name);
-            $toemail = User::where('id', $approvalflow->toauthor)->value('email');
-            $toauthor = 6;
+            $toauthor = $ded;
             $statusid = 3;
             $appverpathid = 3;
-            $toemail = User::where('id', $toauthor)->value('email');
-        } elseif ($requisition->status == 3 && $approvalflow->toauthor = $user->id) {
+            $toemail = User::where('user_name', $ded)->value('email');
+        } elseif ($memo->status == 3 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) {  //DED
+
+            if ($memo->totalamount <= 100000) {  // <=  1 lac DED Approval only
+                $statusid = 5;
+                $toauthor = "";
+                $appverpathid = 5;
+                $toemail = User::where('user_name', $requestby)->value('email');
+            } else {
+                $statusid = 4;
+                $toauthor = $ED;
+                $appverpathid = 4;
+                $toemail = User::where('user_name', $ED)->value('email');
+
+            }
+
+        } elseif ($memo->status == 4 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) {  //ED
             // dump($user->user_name);
-            $toauthor = 6;
-            $statusid = 4;
-            $appverpathid = 4;
-            $toemail = User::where('id', $toauthor)->value('email');
-        } elseif ($requisition->status == 4 && $approvalflow->toauthor = $user->id) {
-            // dump($user->user_name);
-            $toauthor = 5;
+            $toauthor = "";
             $statusid = 5;
             $appverpathid = 5;
-            $toemail = User::where('id', $toauthor)->value('email');
+            $toemail = User::where('user_name', $requestby)->value('email');
         }
         // Update MemoInfo
-        $requisition->status =  $statusid ;
-        $requisition->save();
+        $memo->status =  $statusid ;
+        $memo->save();
         //Update Approval Flow
+        $approvalflow->toauthor = $user;
+        $approvalflow->comments = $request->comments;
         $approvalflow->iscurrentflow = false;
         $approvalflow->save();
-
+        // dd($user);
+        //dd($toauthor."-toauthor");
         $appflow = new ApprovalFlow();
-        $appflow->documenttypeid = 1;
-        $appflow->documentid = $requisition->id;
-        $appflow->projectno = $requisition->projectno;
+        $appflow->documenttypeid = 2;
+        $appflow->documentid = $memo->id;
+        //$appflow->projectno = $requisition->projectno;
         $appflow->submitdate = Carbon::now()->toDateString();
         $appflow->statusid = $statusid;
         $appflow->approvalpathid =  $appverpathid;
-        $appflow->fromauthor = Auth::user()->id;
+        $appflow->fromauthor = $user;
         $appflow->toauthor = $toauthor;
         $appflow->approvedate = Carbon::now();
         $appflow->comments = $request->approver_comment;
@@ -277,19 +301,21 @@ class MemoController extends Controller
         // Prepare email details
         // Prepare email details
         $details = [
-            'title' => 'Requisition approval Pending',
+            'title' => 'Memo approval Pending',
             //'body'  => 'Hello, your request #' . $id . ' was approved successfully.'
-            'body'  => 'You have a pending request http://10.0.7.200:2021/admin/requisitions/'.$id . ' for approval'
+            'body'  => 'You have a pending request http://10.0.7.200:2021/admin/memo/'.$id . ' for approval'
         ];
 
+        $requesbyemail = strtolower($requestby) . '@iwmbd.org';
+        $sysmanageremail = strtolower($systemManager) . '@iwmbd.org';
         // Send plain text email
-        Mail::raw($details['body'], function ($message) use ($toemail, $reqemail, $manageremail) {
+        Mail::raw($details['body'], function ($message) use ($toemail, $requesbyemail, $sysmanageremail) {
             $message->to($toemail)
-                    ->cc([$reqemail,$manageremail, 'ruh@iwmbd.org'])
+                    ->cc([$requesbyemail,$sysmanageremail, 'ruh@iwmbd.org'])
                     ->subject('Approval Notification');
         });
 
-        return redirect()->route('admin.memo.index')->with(['message' => 'Equipment transfer updated successfully.']);
+        return redirect()->route('admin.requisitions.index')->with(['message' => 'Equipment transfer updated successfully.']);
 
     }
 

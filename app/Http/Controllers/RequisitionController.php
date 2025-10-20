@@ -37,23 +37,31 @@ class RequisitionController extends Controller
     {
         $initial = Auth::user()->user_name;
         // dd($initial);
+        $approvalRole = ApprovalRole::where('initial', $initial)->first();
+
+        //dd($approvalRole);
         $statusid = 1;
         $statusidList = []; // for RUH
 
-        // Determine status filter based on user
-        if ($initial === "MMM") {
+        //dd($approvalRole->rolename."Director".$approvalRole->division);
+        if ($approvalRole->rolename == "System Manager") {
             $statusidList = [1];
-        } elseif ($initial === "ALD") {
-            // $statusid = 2;
-            $statusidList = [1, 2, 3, 4, 5];
-        } elseif ($initial === "MAI") {
-            // $statusid = 3;
+
+        } elseif ($approvalRole->rolename == "Director" && $approvalRole->division == "ICT") {
+            $statusidList = [2, 7];
+
+        } elseif ($approvalRole->rolename == "Director") {
+            $statusidList = [2];
+
+        } elseif ($approvalRole->rolename == "DED(Opn)" || $approvalRole->rolename == "DED(P&D)") {
             $statusidList = [3];
-        } elseif ($initial === "SMR") {
-            // $statusid = 4;
+
+        } elseif ($approvalRole->rolename == "ED") {
             $statusidList = [4];
-        } elseif ($initial === "RUH") {
-            $statusidList = [1, 2, 3, 4, 5];
+
+        } elseif ($approvalRole->rolename == "Admin") {
+            //dd("OK");
+            $statusidList = [1, 2, 3, 4, 5, 7];
         }
 
         // Build base query
@@ -115,7 +123,7 @@ class RequisitionController extends Controller
 
     public function store(Request $request)
     {
-        $userid = Auth::user()->id;
+        $user = Auth::user()->user_name;
         // Validation
         $request->validate([
             'requisitiondate'   => 'required|date',
@@ -132,8 +140,9 @@ class RequisitionController extends Controller
             // 'pdffile'           => 'nullable|mimes:pdf,msg|max:20480',
         ]);
         // dd($request);
+        $divisionid = (int) Employees::where('employmentstatusid', 1)->where('employeeinitial', $request->requisitionby)->value('divisionid');
         try {
-            DB::transaction(function () use ($request, $userid) {
+            DB::transaction(function () use ($request, $user, $divisionid) {
 
                 // Insert into master
                 $requisition = Requisitions::create([
@@ -143,6 +152,7 @@ class RequisitionController extends Controller
                     'status'          => 1,
                     'totalamount'     => 0, // will update later
                     'requisitionpurpose'      => $request->requisitionpurpose,
+                    'divisionid' => $divisionid,
                     'created_at'      => now(),
                 ]);
 
@@ -182,7 +192,7 @@ class RequisitionController extends Controller
                     'submitdate'       => now()->toDateString(),
                     'statusid'         => 1,
                     'approvalpathid'   => 1,
-                    'fromauthor'     => $userid,
+                    'fromauthor'     => $user,
                     'toauthor'       => 'MMM',
                     'comments'         => '',
                     'iscurrentflow'    => true,
@@ -205,43 +215,50 @@ class RequisitionController extends Controller
         $approvalflow = ApprovalFlow::where('documentid', $id) ->where('documenttypeid', 1)
                         ->where('iscurrentflow', true)->first();
 
+        //dd($requisition);
+        //dd($approvalflow);
         //Request by
         $requestby = $requisition->requisitionby;
         //System Manager
-        $systemManager = ApprovalRole::where('rolename', 'System Manager')->select('initial')->first();
+        $systemManager = ApprovalRole::where('rolename', 'System Manager')->value('initial');
         // user Director
         $userDirector = DB::table('employmentinfo as e')
             ->join('approvalrole as a', 'e.divisionid', '=', 'a.divisionid')->where('a.head', 1)
-            ->where('e.employeeinitial', $requisition->requisitionby)->select('a.initial as director')->first();
+            ->where('e.employeeinitial', $requestby)->value('a.initial as director');
         //ICT Director
-        $ictDirector = ApprovalRole::where('head', 1)->where('division', 'ICT')->select('initial')->first();
+        $ictDirector = ApprovalRole::where('head', 1)->where('division', 'ICT')->value('initial');
         // DED
-        $ded = ApprovalRole::where('head', 1)->where('division', 'DED(Opn)')->select('initial')->first();
+        $ded = ApprovalRole::where('head', 1)->where('division', 'DED(Opn)')->value('initial');
         // ED
-        $ED = ApprovalRole::where('head', 1)->where('division', 'ED')->select('initial')->first();
+        $ED = ApprovalRole::where('head', 1)->where('division', 'ED')->value('initial');
         // Determine the next approver and status
         $statusid = 1;
         $appverpathid = 1;
+        $toauthor = "";
 
-        if ($requisition->status == 1 && $approvalflow->toauthor = $user) {  // System Manager
-            // dd($toemail);
+        //dd($systemManager);
+        //dd($userDirector);
+        // dd($ictDirector);
+
+        if ($requisition->status == 1 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) {  // System Manager
+            //dd($user."SYsyer");
             $toauthor = $userDirector;
             $statusid = 2;
             $appverpathid = 2;
             $toemail = User::where('user_name', $userDirector)->value('email');
-        } elseif ($requisition->status == 2 && $approvalflow->toauthor = $user) { // User Director
+        } elseif ($requisition->status == 2 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) { // User Director
             // dd($toemail);
             $toauthor = $ictDirector;
-            $statusid = 2;
+            $statusid = 7;
             $appverpathid = 2;
             $toemail = User::where('user_name', $ictDirector)->value('email');
-        } elseif ($requisition->status == 2 && $approvalflow->toauthor = $user) {   // ICT Director
+        } elseif ($requisition->status == 7 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) {   // ICT Director
             // dump($user->user_name);
             $toauthor = $ded;
             $statusid = 3;
             $appverpathid = 3;
             $toemail = User::where('user_name', $ded)->value('email');
-        } elseif ($requisition->status == 3 && $approvalflow->toauthor = $user) {  //DED
+        } elseif ($requisition->status == 3 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) {  //DED
 
             if ($requisition->totalamount <= 100000) {  // <=  1 lac DED Approval only
                 $statusid = 5;
@@ -256,7 +273,7 @@ class RequisitionController extends Controller
 
             }
 
-        } elseif ($requisition->status == 4 && $approvalflow->toauthor = $user) {  //ED
+        } elseif ($requisition->status == 4 && $approvalflow->toauthor = $user && $approvalflow->iscurrentflow == true) {  //ED
             // dump($user->user_name);
             $toauthor = "";
             $statusid = 5;
@@ -267,17 +284,20 @@ class RequisitionController extends Controller
         $requisition->status =  $statusid ;
         $requisition->save();
         //Update Approval Flow
+        $approvalflow->toauthor = $user;
+        $approvalflow->comments = $request->comments;
         $approvalflow->iscurrentflow = false;
         $approvalflow->save();
-
+        // dd($user);
+        //dd($toauthor."-toauthor");
         $appflow = new ApprovalFlow();
         $appflow->documenttypeid = 1;
         $appflow->documentid = $requisition->id;
-        $appflow->projectno = $requisition->projectno;
+        //$appflow->projectno = $requisition->projectno;
         $appflow->submitdate = Carbon::now()->toDateString();
         $appflow->statusid = $statusid;
         $appflow->approvalpathid =  $appverpathid;
-        $appflow->fromauthor = Auth::user()->id;
+        $appflow->fromauthor = $user;
         $appflow->toauthor = $toauthor;
         $appflow->approvedate = Carbon::now();
         $appflow->comments = $request->approver_comment;
@@ -299,6 +319,7 @@ class RequisitionController extends Controller
                     ->cc([$requesbyemail,$sysmanageremail, 'ruh@iwmbd.org'])
                     ->subject('Approval Notification');
         });
+
 
         return redirect()->route('admin.requisitions.index')->with(['message' => 'Equipment transfer updated successfully.']);
 
